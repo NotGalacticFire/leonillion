@@ -1,4 +1,4 @@
-import type { Edition, Tier } from '../types.ts';
+import type { CategoryEra, Edition, PlayerStats, Tier } from '../types.ts';
 import { MAX_STARS, TIER_LABEL, TIER_POINTS } from '../game/scoring.ts';
 
 export function escapeHtml(str: string): string {
@@ -10,24 +10,39 @@ export function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
-export function renderStarSvg(filled: boolean, pop = false): string {
+export function renderStarSvg(filled: boolean, pop = false, delayMs = 0): string {
   const cls = `wanted-star ${filled ? 'is-filled' : 'is-empty'}${pop ? ' is-pop' : ''}`;
-  return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  const styleAttr = pop && delayMs > 0 ? ` style="animation-delay:${delayMs}ms"` : '';
+  return `<svg class="${cls}"${styleAttr} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path d="M12 2.4l2.75 5.88 6.48.82-4.76 4.46 1.24 6.44L12 16.86 6.29 20l1.24-6.44L2.77 9.1l6.48-.82L12 2.4z"/>
   </svg>`;
 }
 
 export function renderStarRow(
   count: number,
-  opts: { testId?: string; size?: 'sm' | 'md' | 'lg'; popIndex?: number } = {}
+  opts: { testId?: string; size?: 'sm' | 'md' | 'lg'; popIndex?: number; staggerPop?: boolean } = {}
 ): string {
   const clamped = Math.max(0, Math.min(MAX_STARS, count));
   const sizeClass = opts.size ? `stars-${opts.size}` : 'stars-md';
   const testIdAttr = opts.testId ? ` data-testid="${opts.testId}"` : '';
-  const stars = Array.from({ length: MAX_STARS }, (_, i) =>
-    renderStarSvg(i < clamped, opts.popIndex === i)
-  ).join('');
+  const stars = Array.from({ length: MAX_STARS }, (_, i) => {
+    const filled = i < clamped;
+    const pop = opts.staggerPop ? filled : opts.popIndex === i;
+    const delayMs = opts.staggerPop && filled ? i * 100 : 0;
+    return renderStarSvg(filled, pop, delayMs);
+  }).join('');
   return `<div class="star-row ${sizeClass}"${testIdAttr} data-count="${clamped}" role="img" aria-label="Wanted level ${clamped} of ${MAX_STARS}">${stars}</div>`;
+}
+
+export function renderLiveScore(points: number): string {
+  return `<span class="live-score-pill" aria-label="Score ${points}"><span class="live-score-lbl">PTS</span><span class="live-score-val" data-testid="live-score">${points}</span></span>`;
+}
+
+export function renderEraBadge(era: CategoryEra): string {
+  if (era === 'gta6') {
+    return `<span class="era-badge era-gta6" data-testid="era-badge">GTA VI · LEONIDA</span>`;
+  }
+  return `<span class="era-badge era-series" data-testid="era-badge">ALL GTA</span>`;
 }
 
 export function renderMuteButton(muted: boolean): string {
@@ -42,7 +57,7 @@ export function renderMuteButton(muted: boolean): string {
 }
 
 export function renderWordmark(): string {
-  return `<span class="wordmark" aria-label="GTA6llion">GTA<span class="wordmark-six">6</span>LLION</span>`;
+  return `<span class="wordmark" aria-label="Leonillion"><span class="wordmark-leon">LEON</span>ILLION</span>`;
 }
 
 export function renderTierBadge(tier: Tier, extraText = ''): string {
@@ -51,9 +66,22 @@ export function renderTierBadge(tier: Tier, extraText = ''): string {
   return `<span class="tier-badge tier-${tier}">${escapeHtml(label)}</span>`;
 }
 
+export function renderStatsBar(stats: PlayerStats): string {
+  if (stats.played <= 0) return '';
+  return `<div class="stats-bar" data-testid="stats-bar" aria-label="Saved career stats">
+    <span>STREAK <strong>${stats.streak}d</strong></span>
+    <span aria-hidden="true">·</span>
+    <span>PLAYED <strong>${stats.played}</strong></span>
+    <span aria-hidden="true">·</span>
+    <span>BEST <strong>${stats.bestScore}</strong></span>
+    <span aria-hidden="true">·</span>
+    <span>★ <strong>${stats.totalStars}</strong></span>
+  </div>`;
+}
+
 export function renderFooter(): string {
   return `<footer class="site-footer">
-    <p>Unofficial fan game. Not affiliated with Rockstar Games or Take-Two Interactive.</p>
+    <p>Leonillion · Unofficial fan game. Not affiliated with Rockstar Games or Take-Two Interactive.</p>
   </footer>`;
 }
 
@@ -91,6 +119,7 @@ export function renderAllAnswersDrawer(edition: Edition): string {
         <div class="drawer-cat-head">
           <span class="mono-tag">0${idx + 1}</span>
           <strong>${escapeHtml(cat.label)}</strong>
+          ${cat.era === 'gta6' ? '<span class="drawer-vi-tag">GTA VI</span>' : ''}
           <span class="drawer-count">${cat.answers.length} valid</span>
         </div>
         <p class="drawer-prompt">${escapeHtml(cat.prompt)}</p>

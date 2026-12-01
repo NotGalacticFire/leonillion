@@ -1,8 +1,11 @@
 import type { Edition, RunState } from '../types.ts';
 import { TIER_LABEL } from '../game/scoring.ts';
+import { HEAT_ZONES, getHeatZoneIndex } from './heatRun.ts';
 import {
   escapeHtml,
+  renderEraBadge,
   renderFooter,
+  renderLiveScore,
   renderMuteButton,
   renderStarRow,
   renderTierBadge,
@@ -20,6 +23,7 @@ export function renderRevealScreen(opts: RevealRenderOpts): string {
   const cat = edition.categories[run.roundIndex];
   const result = run.rounds[run.roundIndex];
   const starsEarned = run.rounds.reduce((sum, r) => sum + r.star, 0);
+  const currentScore = run.rounds.reduce((sum, r) => sum + r.points, 0);
   const earnedStarNow = result?.star === 1;
   const popIndex = earnedStarNow ? starsEarned - 1 : -1;
 
@@ -35,7 +39,7 @@ export function renderRevealScreen(opts: RevealRenderOpts): string {
       : 'See dispatch slip'
     : 'Next · 20s';
   const teaser = nextCat
-    ? `Up next: ${nextCat.label}`
+    ? `Up next${nextCat.era === 'gta6' ? ' (GTA VI)' : ''}: ${nextCat.label}`
     : inChallenge
       ? 'All five locked — ready to unseal the showdown'
       : 'All five locked — ready for your dispatch slip';
@@ -44,6 +48,7 @@ export function renderRevealScreen(opts: RevealRenderOpts): string {
 
   if (result && result.outcome === 'correct' && result.answerId) {
     const answer = cat.answers.find((a) => a.id === result.answerId)!;
+    const zone = HEAT_ZONES[getHeatZoneIndex(answer.tier)];
     const stampHtml = earnedStarNow
       ? `<div class="wanted-stamp" data-testid="star-stamp" aria-label="Wanted star earned">WANTED ★</div>`
       : '';
@@ -53,8 +58,9 @@ export function renderRevealScreen(opts: RevealRenderOpts): string {
         ${stampHtml}
         <div class="reveal-badge-row">
           <span data-testid="reveal-tier">${renderTierBadge(answer.tier)}</span>
-          <span class="reveal-points" data-testid="reveal-points">+${result.points}</span>
+          <span class="reveal-points" data-testid="reveal-points" data-target-pts="${result.points}">+${result.points}</span>
         </div>
+        <p class="reveal-zone-line">${escapeHtml(zone.code)} · ${escapeHtml(zone.region)}</p>
         <h1 class="reveal-answer-name" data-testid="reveal-name">${escapeHtml(answer.name)}</h1>
         <p class="reveal-fact">${escapeHtml(answer.reveal)}</p>
       </div>
@@ -89,15 +95,22 @@ export function renderRevealScreen(opts: RevealRenderOpts): string {
         <span class="round-pill">${run.roundIndex + 1}/${edition.categories.length}</span>
         ${renderStarRow(starsEarned, { testId: 'header-stars', size: 'sm', popIndex })}
       </div>
-      ${renderMuteButton(muted)}
+      <div class="top-bar-right">
+        ${renderLiveScore(currentScore)}
+        ${renderMuteButton(muted)}
+      </div>
     </header>
 
     <main class="main-stage">
-      <section class="dispatch-slip slip-reveal${earnedStarNow ? ' has-star-glow' : ''}" data-testid="reveal" aria-label="Round result">
+      <section class="dispatch-slip slip-reveal slip-enter${earnedStarNow ? ' has-star-glow' : ''}" data-testid="reveal" aria-label="Round result">
+        <div class="slip-glare" aria-hidden="true"></div>
         <div class="slip-edge" aria-hidden="true"></div>
         <div class="slip-meta-row">
           <span class="stamp-label">DISPATCH 0${run.roundIndex + 1}/0${edition.categories.length}</span>
-          <span class="mono-kicker">${escapeHtml(cat.label)}</span>
+          <div class="meta-right">
+            ${renderEraBadge(cat.era)}
+            <span class="mono-kicker">${escapeHtml(cat.label)}</span>
+          </div>
         </div>
 
         ${bodyHtml}

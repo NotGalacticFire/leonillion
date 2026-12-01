@@ -19,6 +19,7 @@ export const FIRST_DISPATCH_V1: Edition = {
   categories: [
     {
       id: 'protagonists',
+      era: 'series',
       label: 'Leading Roles',
       prompt: 'Name a GTA protagonist from GTA III onward.',
       scope:
@@ -172,6 +173,7 @@ export const FIRST_DISPATCH_V1: Edition = {
     },
     {
       id: 'sa-radio',
+      era: 'series',
       label: 'San Andreas Airwaves',
       prompt: 'Name a radio station from GTA: San Andreas.',
       scope:
@@ -308,6 +310,7 @@ export const FIRST_DISPATCH_V1: Edition = {
     },
     {
       id: 'gtav-heists',
+      era: 'series',
       label: 'Story Mode Scores',
       prompt: "Name a heist from GTA V's story mode.",
       scope:
@@ -404,6 +407,7 @@ export const FIRST_DISPATCH_V1: Edition = {
     },
     {
       id: 'vc-neighborhoods',
+      era: 'series',
       label: 'Vice City, 1986',
       prompt: 'Name a neighborhood in GTA: Vice City (2002).',
       scope:
@@ -537,6 +541,7 @@ export const FIRST_DISPATCH_V1: Edition = {
     },
     {
       id: 'niko-hangouts',
+      era: 'series',
       label: 'Liberty City Social Calendar',
       prompt: 'Name a friend or girlfriend Niko can take out in GTA IV.',
       scope:

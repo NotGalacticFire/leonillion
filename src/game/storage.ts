@@ -1,38 +1,156 @@
-import type { IncomingChallenge, Prefs, RunState } from '../types.ts';
+import type {
+  Edition,
+  IncomingChallenge,
+  PlayerStats,
+  Prefs,
+  RoundOutcome,
+  RoundResult,
+  RunPhase,
+  RunState,
+} from '../types.ts';
+import { daysBetween } from '../data/editions/index.ts';
+import { scoreSheet } from './scoring.ts';
 
-const RUN_PREFIX = 'gta6llion:v1:run:';
-const CHALLENGES_KEY = 'gta6llion:v1:challenges';
-const PREFS_KEY = 'gta6llion:v1:prefs';
+const RUN_PREFIX = 'leonillion:v2:run:';
+const STATS_KEY = 'leonillion:v2:stats';
+const CHALLENGES_KEY = 'leonillion:v2:challenges';
+const PREFS_KEY = 'leonillion:v2:prefs';
 const MAX_CHALLENGES = 20;
+
+const COOKIE_PREFS = 'leonillion_prefs';
+const COOKIE_RUN = 'leonillion_run';
+const COOKIE_STATS = 'leonillion_stats';
+const ONE_YEAR_SEC = 31_536_000;
+const SEVEN_DAYS_SEC = 604_800;
+const MAX_COOKIE_EDITIONS = 15;
 
 const memoryStore = new Map<string, string>();
 
-function readRaw(key: string): string | null {
+function readCookie(name: string): string | null {
+  try {
+    if (typeof document === 'undefined' || typeof document.cookie !== 'string') return null;
+    const prefix = `${name}=`;
+    const parts = document.cookie.split(';');
+    for (const raw of parts) {
+      const part = raw.trim();
+      if (part.startsWith(prefix)) {
+        return decodeURIComponent(part.slice(prefix.length));
+      }
+    }
+  } catch {
+    // Ignore cookie read errors in restricted contexts.
+  }
+  return null;
+}
+
+function writeCookie(name: string, value: string, maxAgeSec: number): void {
+  try {
+    if (typeof document === 'undefined') return;
+    const encoded = encodeURIComponent(value);
+    document.cookie = `${name}=${encoded}; path=/; max-age=${maxAgeSec}; SameSite=Lax`;
+  } catch {
+    // Ignore cookie write errors in restricted contexts.
+  }
+}
+
+function readLocal(key: string): string | null {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const stored = window.localStorage.getItem(key);
       if (stored !== null) return stored;
     }
   } catch {
-    // Fall back to in-memory storage when localStorage is unavailable or blocked.
+    // Fall back when localStorage is unavailable or blocked.
   }
-  return memoryStore.get(key) ?? null;
+  return null;
 }
 
-function writeRaw(key: string, value: string): void {
+function writeLocal(key: string, value: string): void {
   memoryStore.set(key, value);
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(key, value);
     }
   } catch {
-    // Keep the in-memory copy when localStorage throws (e.g. quota or private mode).
+    // Keep in-memory copy when localStorage throws (quota / private mode).
   }
 }
 
-export function loadRun(editionId: string): RunState | null {
-  const raw = readRaw(`${RUN_PREFIX}${editionId}`);
-  if (!raw) return null;
+interface CompactRun {
+  v: 1;
+  e: string;
+  p: RunPhase;
+  r: number;
+  d: number | null;
+  f: number;
+  g: string;
+  rs: [string, string | null, number, 0 | 1, number][];
+}
+
+function encodeOutcome(o: RoundOutcome): string {
+  return o === 'correct' ? 'c' : o === 'skip' ? 's' : 't';
+}
+
+function decodeOutcome(code: string): RoundOutcome {
+  return code === 'c' ? 'correct' : code === 's' ? 'skip' : 'timeout';
+}
+
+function packRunForCookie(state: RunState): string {
+  const compact: CompactRun = {
+    v: 1,
+    e: state.editionId,
+    p: state.phase,
+    r: state.roundIndex,
+    d: state.deadline,
+    f: state.frozenRemainingMs,
+    g: state.lastGuess.slice(0, 60),
+    rs: state.rounds.map((rd) => [
+      encodeOutcome(rd.outcome),
+      rd.answerId,
+      rd.points,
+      rd.star,
+      rd.remainingMs,
+    ]),
+  };
+  return JSON.stringify(compact);
+}
+
+function unpackRunFromCookie(raw: string): RunState | null {
+  try {
+    const c = JSON.parse(raw) as Partial<CompactRun>;
+    if (
+      c &&
+      c.v === 1 &&
+      typeof c.e === 'string' &&
+      typeof c.p === 'string' &&
+      typeof c.r === 'number' &&
+      Array.isArray(c.rs)
+    ) {
+      const rounds: RoundResult[] = c.rs.map((tuple) => ({
+        outcome: decodeOutcome(String(tuple[0])),
+        answerId: typeof tuple[1] === 'string' ? tuple[1] : null,
+        points: Number(tuple[2]) || 0,
+        star: tuple[3] === 1 ? 1 : 0,
+        remainingMs: Number(tuple[4]) || 0,
+      }));
+      return {
+        v: 1,
+        editionId: c.e,
+        phase: c.p as RunPhase,
+        roundIndex: c.r,
+        deadline: typeof c.d === 'number' ? c.d : null,
+        frozenRemainingMs: typeof c.f === 'number' ? c.f : 0,
+        lastGuess: typeof c.g === 'string' ? c.g : '',
+        rounds,
+      };
+    }
+  } catch {
+    // Ignore malformed cookie.
+  }
+  return null;
+}
+
+function parseRunJson(raw: string, editionId: string): RunState | null {
   try {
     const parsed = JSON.parse(raw) as Partial<RunState>;
     if (
@@ -46,26 +164,237 @@ export function loadRun(editionId: string): RunState | null {
       return {
         v: 1,
         editionId,
-        phase: parsed.phase as RunState['phase'],
+        phase: parsed.phase as RunPhase,
         roundIndex: parsed.roundIndex,
         deadline: typeof parsed.deadline === 'number' ? parsed.deadline : null,
-        frozenRemainingMs: typeof parsed.frozenRemainingMs === 'number' ? parsed.frozenRemainingMs : 0,
+        frozenRemainingMs:
+          typeof parsed.frozenRemainingMs === 'number' ? parsed.frozenRemainingMs : 0,
         lastGuess: typeof parsed.lastGuess === 'string' ? parsed.lastGuess : '',
         rounds: parsed.rounds,
       };
     }
   } catch {
-    // Corrupt state; ignore and start fresh.
+    // Corrupt state; ignore.
   }
   return null;
 }
 
+export function createEmptyStats(): PlayerStats {
+  return {
+    played: 0,
+    streak: 0,
+    maxStreak: 0,
+    bestScore: 0,
+    totalStars: 0,
+    lastCompletedDate: null,
+    completed: {},
+  };
+}
+
+interface CompactStats {
+  p: number;
+  s: number;
+  m: number;
+  b: number;
+  t: number;
+  l: string | null;
+  c: Record<string, (string | null)[]>;
+}
+
+function packStatsForCookie(stats: PlayerStats): string {
+  const keys = Object.keys(stats.completed);
+  const recentKeys = keys.slice(-MAX_COOKIE_EDITIONS);
+  const build = (subset: string[]): string => {
+    const trimmed: Record<string, (string | null)[]> = {};
+    for (const k of subset) trimmed[k] = stats.completed[k];
+    const compact: CompactStats = {
+      p: stats.played,
+      s: stats.streak,
+      m: stats.maxStreak,
+      b: stats.bestScore,
+      t: stats.totalStars,
+      l: stats.lastCompletedDate,
+      c: trimmed,
+    };
+    return JSON.stringify(compact);
+  };
+
+  let subset = [...recentKeys];
+  let json = build(subset);
+  while (encodeURIComponent(json).length > 3400 && subset.length > 1) {
+    subset.shift();
+    json = build(subset);
+  }
+  return json;
+}
+
+function unpackStatsFromCookie(raw: string): PlayerStats | null {
+  try {
+    const c = JSON.parse(raw) as Partial<CompactStats>;
+    if (!c || typeof c.p !== 'number') return null;
+    return {
+      played: c.p,
+      streak: typeof c.s === 'number' ? c.s : 0,
+      maxStreak: typeof c.m === 'number' ? c.m : 0,
+      bestScore: typeof c.b === 'number' ? c.b : 0,
+      totalStars: typeof c.t === 'number' ? c.t : 0,
+      lastCompletedDate: typeof c.l === 'string' ? c.l : null,
+      completed: c.c && typeof c.c === 'object' ? c.c : {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function loadStats(): PlayerStats {
+  const localRaw = readLocal(STATS_KEY);
+  if (localRaw) {
+    try {
+      const parsed = JSON.parse(localRaw) as Partial<PlayerStats>;
+      if (parsed && typeof parsed.played === 'number' && parsed.completed) {
+        return {
+          played: parsed.played,
+          streak: parsed.streak ?? 0,
+          maxStreak: parsed.maxStreak ?? 0,
+          bestScore: parsed.bestScore ?? 0,
+          totalStars: parsed.totalStars ?? 0,
+          lastCompletedDate: parsed.lastCompletedDate ?? null,
+          completed: parsed.completed,
+        };
+      }
+    } catch {
+      // Fall through to cookie.
+    }
+  }
+
+  const cookieRaw = readCookie(COOKIE_STATS);
+  if (cookieRaw) {
+    const unpacked = unpackStatsFromCookie(cookieRaw);
+    if (unpacked) return unpacked;
+  }
+
+  const memRaw = memoryStore.get(STATS_KEY);
+  if (memRaw) {
+    try {
+      const parsed = JSON.parse(memRaw) as PlayerStats;
+      if (parsed && typeof parsed.played === 'number') return parsed;
+    } catch {
+      // ignore
+    }
+  }
+
+  return createEmptyStats();
+}
+
+export function saveStats(stats: PlayerStats): void {
+  writeLocal(STATS_KEY, JSON.stringify(stats));
+  writeCookie(COOKIE_STATS, packStatsForCookie(stats), ONE_YEAR_SEC);
+}
+
+/**
+ * Idempotently record a completed edition into career stats & cookie history.
+ */
+export function recordCompletedEdition(edition: Edition, state: RunState): PlayerStats {
+  const stats = loadStats();
+  if (state.phase !== 'done') return stats;
+  if (stats.completed[edition.id]) return stats;
+
+  const answerIds = edition.categories.map((_, i) => state.rounds[i]?.answerId ?? null);
+  const scored = scoreSheet(edition, answerIds);
+
+  let nextStreak = stats.streak;
+  let nextLastDate = stats.lastCompletedDate;
+
+  if (edition.activeFrom) {
+    if (!stats.lastCompletedDate) {
+      nextStreak = 1;
+      nextLastDate = edition.activeFrom;
+    } else if (edition.activeFrom > stats.lastCompletedDate) {
+      const gap = daysBetween(stats.lastCompletedDate, edition.activeFrom);
+      nextStreak = gap === 1 ? stats.streak + 1 : 1;
+      nextLastDate = edition.activeFrom;
+    }
+  } else if (stats.played === 0) {
+    nextStreak = 1;
+  }
+
+  const next: PlayerStats = {
+    played: stats.played + 1,
+    streak: nextStreak,
+    maxStreak: Math.max(stats.maxStreak, nextStreak),
+    bestScore: Math.max(stats.bestScore, scored.total),
+    totalStars: stats.totalStars + scored.stars,
+    lastCompletedDate: nextLastDate,
+    completed: {
+      ...stats.completed,
+      [edition.id]: answerIds,
+    },
+  };
+
+  saveStats(next);
+  return next;
+}
+
+export function loadRun(editionId: string, editionForReconstruct?: Edition): RunState | null {
+  // 1. Primary: localStorage
+  const localRaw = readLocal(`${RUN_PREFIX}${editionId}`);
+  if (localRaw) {
+    const parsed = parseRunJson(localRaw, editionId);
+    if (parsed) return parsed;
+  }
+
+  // 2. Fallback: active run cookie
+  const cookieRaw = readCookie(COOKIE_RUN);
+  if (cookieRaw) {
+    const unpacked = unpackRunFromCookie(cookieRaw);
+    if (unpacked && unpacked.editionId === editionId) {
+      return unpacked;
+    }
+  }
+
+  // 3. Fallback: reconstruct a completed run from saved stats cookie / storage
+  if (editionForReconstruct && editionForReconstruct.id === editionId) {
+    const stats = loadStats();
+    const savedAnswers = stats.completed[editionId];
+    if (Array.isArray(savedAnswers) && savedAnswers.length === editionForReconstruct.categories.length) {
+      const scored = scoreSheet(editionForReconstruct, savedAnswers);
+      const rounds: RoundResult[] = scored.rows.map((row) => ({
+        outcome: row.answer ? 'correct' : 'skip',
+        answerId: row.answer ? row.answer.id : null,
+        points: row.points,
+        star: row.star,
+        remainingMs: 0,
+      }));
+      return {
+        v: 1,
+        editionId,
+        phase: 'done',
+        roundIndex: editionForReconstruct.categories.length - 1,
+        deadline: null,
+        frozenRemainingMs: 0,
+        lastGuess: '',
+        rounds,
+      };
+    }
+  }
+
+  // 4. Fallback: in-memory store (e.g. when both localStorage & cookies are blocked)
+  const memRaw = memoryStore.get(`${RUN_PREFIX}${editionId}`);
+  if (memRaw) {
+    const parsed = parseRunJson(memRaw, editionId);
+    if (parsed) return parsed;
+  }
+
+  return null;
+}
+
 export function saveRun(state: RunState): void {
-  writeRaw(`${RUN_PREFIX}${state.editionId}`, JSON.stringify(state));
+  writeLocal(`${RUN_PREFIX}${state.editionId}`, JSON.stringify(state));
+  writeCookie(COOKIE_RUN, packRunForCookie(state), SEVEN_DAYS_SEC);
 }
 
 export function loadChallenges(): IncomingChallenge[] {
-  const raw = readRaw(CHALLENGES_KEY);
+  const raw = readLocal(CHALLENGES_KEY) ?? memoryStore.get(CHALLENGES_KEY) ?? null;
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -94,20 +423,40 @@ export function recordChallenge(challenge: IncomingChallenge): void {
   if (list.length > MAX_CHALLENGES) {
     list.length = MAX_CHALLENGES;
   }
-  writeRaw(CHALLENGES_KEY, JSON.stringify(list));
+  writeLocal(CHALLENGES_KEY, JSON.stringify(list));
 }
 
 export function loadPrefs(): Prefs {
-  const raw = readRaw(PREFS_KEY);
-  if (!raw) return { muted: false };
-  try {
-    const parsed = JSON.parse(raw) as Partial<Prefs>;
-    return { muted: Boolean(parsed?.muted) };
-  } catch {
-    return { muted: false };
+  const localRaw = readLocal(PREFS_KEY);
+  if (localRaw) {
+    try {
+      const parsed = JSON.parse(localRaw) as Partial<Prefs>;
+      return { muted: Boolean(parsed?.muted) };
+    } catch {
+      // Fall through to cookie.
+    }
   }
+
+  const cookieRaw = readCookie(COOKIE_PREFS);
+  if (cookieRaw === '1' || cookieRaw === '0') {
+    return { muted: cookieRaw === '1' };
+  }
+
+  const memRaw = memoryStore.get(PREFS_KEY);
+  if (memRaw) {
+    try {
+      const parsed = JSON.parse(memRaw) as Partial<Prefs>;
+      return { muted: Boolean(parsed?.muted) };
+    } catch {
+      // ignore
+    }
+  }
+
+  return { muted: false };
 }
 
 export function savePrefs(prefs: Prefs): void {
-  writeRaw(PREFS_KEY, JSON.stringify({ muted: Boolean(prefs.muted) }));
+  const muted = Boolean(prefs.muted);
+  writeLocal(PREFS_KEY, JSON.stringify({ muted }));
+  writeCookie(COOKIE_PREFS, muted ? '1' : '0', ONE_YEAR_SEC);
 }

@@ -3,6 +3,7 @@ import { MAX_POINTS, scoreSheet } from '../game/scoring.ts';
 import {
   escapeHtml,
   formatEditionNumber,
+  renderEraBadge,
   renderFooter,
   renderMuteButton,
   renderStarRow,
@@ -27,13 +28,13 @@ export function renderChallengeIntroScreen(opts: ChallengeIntroOpts): string {
     <header class="top-bar">
       <div class="brand-cluster">
         ${renderWordmark()}
-        <span class="edition-chip">${escapeHtml(edition.title.toUpperCase())} · ${escapeHtml(formatEditionNumber(edition.number))}</span>
+        <span class="edition-chip" data-testid="edition-chip">${escapeHtml(edition.title.toUpperCase())} · ${escapeHtml(formatEditionNumber(edition.number))}</span>
       </div>
       ${renderMuteButton(muted)}
     </header>
 
     <main class="main-stage">
-      <section class="challenge-target-card" data-testid="challenge-target" aria-label="Incoming challenge">
+      <section class="challenge-target-card slip-enter" data-testid="challenge-target" aria-label="Incoming challenge">
         <span class="target-eyebrow">INCOMING DISPATCH CHALLENGE</span>
         <div class="target-score-row">
           <span class="target-score">${target.total}/${MAX_POINTS}</span>
@@ -42,11 +43,15 @@ export function renderChallengeIntroScreen(opts: ChallengeIntroOpts): string {
         <p class="target-sealed">Their answers stay sealed until you finish.</p>
       </section>
 
-      <section class="dispatch-slip slip-intro" aria-label="First prompt preview">
+      <section class="dispatch-slip slip-intro slip-enter" aria-label="First prompt preview">
+        <div class="slip-glare" aria-hidden="true"></div>
         <div class="slip-edge" aria-hidden="true"></div>
         <div class="slip-meta-row">
           <span class="stamp-label">${roundLabel}</span>
-          <span class="mono-kicker">${escapeHtml(previewCat.label)}</span>
+          <div class="meta-right">
+            ${renderEraBadge(previewCat.era)}
+            <span class="mono-kicker">${escapeHtml(previewCat.label)}</span>
+          </div>
         </div>
         <h1 class="prompt-heading" data-testid="prompt">${escapeHtml(previewCat.prompt)}</h1>
         <p class="prompt-scope">${escapeHtml(previewCat.scope)}</p>

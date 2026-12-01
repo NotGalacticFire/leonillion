@@ -3,7 +3,9 @@ import { getRemainingMs, ROUND_MS } from '../game/run.ts';
 import { MAX_POINTS } from '../game/scoring.ts';
 import {
   escapeHtml,
+  renderEraBadge,
   renderFooter,
+  renderLiveScore,
   renderMuteButton,
   renderStarRow,
 } from './shared.ts';
@@ -30,6 +32,7 @@ export function renderRoundScreen(opts: RoundRenderOpts): string {
   const { edition, run, muted, resumedOnLoad, feedback = '', challengeTarget } = opts;
   const cat = edition.categories[run.roundIndex];
   const starsEarned = run.rounds.reduce((sum, r) => sum + r.star, 0);
+  const currentScore = run.rounds.reduce((sum, r) => sum + r.points, 0);
   const remainingMs = getRemainingMs(run);
   const ratio = Math.max(0, Math.min(1, remainingMs / ROUND_MS));
   const timer = formatTimerDisplay(remainingMs);
@@ -51,13 +54,19 @@ export function renderRoundScreen(opts: RoundRenderOpts): string {
         <span class="round-pill">${roundNum}/${totalRounds}</span>
         ${renderStarRow(starsEarned, { testId: 'header-stars', size: 'sm' })}
       </div>
-      ${renderMuteButton(muted)}
+      <div class="top-bar-right">
+        ${renderLiveScore(currentScore)}
+        ${renderMuteButton(muted)}
+      </div>
     </header>
 
     ${challengeBanner}
 
     <main class="main-stage main-stage-round">
       <div class="timer-panel ${timer.urgent ? 'is-urgent' : ''}" data-timer-panel>
+        <div class="fm-eq" data-fm-eq aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
         <div class="timer-track" aria-hidden="true">
           <div class="timer-fill" data-timer-fill style="transform: scaleX(${ratio.toFixed(4)})"></div>
         </div>
@@ -69,11 +78,14 @@ export function renderRoundScreen(opts: RoundRenderOpts): string {
         >${escapeHtml(timer.text)}</span>
       </div>
 
-      <section class="dispatch-slip slip-round" aria-label="Round ${roundNum} prompt">
+      <section class="dispatch-slip slip-round slip-enter${cat.era === 'gta6' ? ' is-gta6-round' : ''}" aria-label="Round ${roundNum} prompt">
         <div class="slip-edge" aria-hidden="true"></div>
         <div class="slip-meta-row">
           <span class="stamp-label">DISPATCH 0${roundNum}/0${totalRounds}</span>
-          <span class="mono-kicker">${escapeHtml(cat.label)}</span>
+          <div class="meta-right">
+            ${renderEraBadge(cat.era)}
+            <span class="mono-kicker">${escapeHtml(cat.label)}</span>
+          </div>
         </div>
         <h1 class="prompt-heading prompt-heading-round" data-testid="prompt">${escapeHtml(cat.prompt)}</h1>
         <p class="prompt-scope">${escapeHtml(cat.scope)}</p>

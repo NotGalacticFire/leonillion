@@ -1,5 +1,6 @@
 import type { Edition } from '../types.ts';
 import { compareSheets, MAX_POINTS, TIER_LABEL } from '../game/scoring.ts';
+import { formatCountdownToMidnight } from './animate.ts';
 import {
   escapeHtml,
   formatEditionNumber,
@@ -58,13 +59,14 @@ export function renderCompareScreen(opts: CompareRenderOpts): string {
         : 'No score';
 
       return `<article
-        class="cmp-round${isMatch ? ' is-match' : ''}${isSwing ? ' is-swing' : ''}"
+        class="cmp-round slip-row-cascade${isMatch ? ' is-match' : ''}${isSwing ? ' is-swing' : ''}"
+        style="--row-i:${i}"
         data-testid="compare-round-${i}"
         data-match="${isMatch ? 'true' : 'false'}"
         data-swing="${isSwing ? 'true' : 'false'}"
       >
         <div class="cmp-round-head">
-          <span class="cmp-round-title"><span class="mono-tag">0${i + 1}</span> ${escapeHtml(cat.label)}</span>
+          <span class="cmp-round-title"><span class="mono-tag">0${i + 1}</span> ${escapeHtml(cat.label)}${cat.era === 'gta6' ? ' · GTA VI' : ''}</span>
           ${badges.length > 0 ? `<div class="cmp-badges">${badges.join('')}</div>` : ''}
         </div>
         <div class="cmp-pair">
@@ -110,37 +112,42 @@ export function renderCompareScreen(opts: CompareRenderOpts): string {
     <header class="top-bar">
       <div class="brand-cluster">
         ${renderWordmark()}
-        <span class="edition-chip">${escapeHtml(edition.title.toUpperCase())} · ${escapeHtml(formatEditionNumber(edition.number))}</span>
+        <span class="edition-chip" data-testid="edition-chip">${escapeHtml(edition.title.toUpperCase())} · ${escapeHtml(formatEditionNumber(edition.number))}</span>
       </div>
       ${renderMuteButton(muted)}
     </header>
 
     <main class="main-stage">
-      <section class="dispatch-slip slip-compare" aria-label="Head to head showdown">
+      <section class="dispatch-slip slip-compare slip-enter" aria-label="Head to head showdown">
+        <div class="slip-glare" aria-hidden="true"></div>
         <div class="slip-vi-band">
-          <span class="slip-vi-title">DISPATCH SHOWDOWN</span>
+          <span class="slip-vi-title">LEONILLION · SHOWDOWN</span>
           <span class="slip-vi-edition">${escapeHtml(edition.title)}</span>
         </div>
 
         <div class="cmp-scoreboard">
           <div class="cmp-score-side">
             <span class="cmp-score-who">CHALLENGER</span>
-            <span class="cmp-score-num" data-testid="their-total">${cmp.theirs.total}</span>
+            <span class="cmp-score-num" data-testid="their-total" data-target-total="${cmp.theirs.total}">${cmp.theirs.total}</span>
             <span class="cmp-score-max">/${MAX_POINTS}</span>
-            ${renderStarRow(cmp.theirs.stars, { size: 'sm' })}
+            ${renderStarRow(cmp.theirs.stars, { size: 'sm', staggerPop: true })}
           </div>
           <div class="cmp-vs" aria-hidden="true">VS</div>
           <div class="cmp-score-side">
             <span class="cmp-score-who">YOU</span>
-            <span class="cmp-score-num" data-testid="your-total">${cmp.yours.total}</span>
+            <span class="cmp-score-num" data-testid="your-total" data-target-total="${cmp.yours.total}">${cmp.yours.total}</span>
             <span class="cmp-score-max">/${MAX_POINTS}</span>
-            ${renderStarRow(cmp.yours.stars, { size: 'sm' })}
+            ${renderStarRow(cmp.yours.stars, { size: 'sm', staggerPop: true })}
           </div>
         </div>
 
         <p class="cmp-verdict">${escapeHtml(verdict)}</p>
 
         <div class="cmp-rounds">${roundsHtml}</div>
+
+        <p class="next-dispatch-line">
+          NEXT DISPATCH IN <strong data-testid="next-dispatch-timer">${formatCountdownToMidnight()}</strong>
+        </p>
 
         <div class="slip-actions">
           <button type="button" class="btn btn-primary" data-testid="challenge" data-action="challenge">

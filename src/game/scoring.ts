@@ -81,7 +81,7 @@ export function starGlyphs(stars: number): string {
 }
 
 export function formatShareText(editionTitle: string, total: number, stars: number): string {
-  return `GTA6llion · ${editionTitle} · ${starGlyphs(stars)} · ${total}/${MAX_POINTS}. Beat my sheet.`;
+  return `Leonillion · ${editionTitle} · ${starGlyphs(stars)} · ${total}/${MAX_POINTS}. Beat my sheet.`;
 }
 
 export interface ComparisonSummary {

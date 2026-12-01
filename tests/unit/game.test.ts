@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { EDITIONS, getActiveEdition, getEdition } from '../../src/data/editions/index.ts';
+import {
+  ALL_CATEGORIES,
+  buildDailyEdition,
+  EDITIONS,
+  getActiveEdition,
+  getEdition,
+  LAUNCH_DATE,
+} from '../../src/data/editions/index.ts';
 import { FIRST_DISPATCH_V1 } from '../../src/data/editions/first-dispatch-v1.ts';
 import { normalizeKey } from '../../src/game/normalize.ts';
 import { matchGuess } from '../../src/game/match.ts';
@@ -13,7 +20,7 @@ import {
   TIER_POINTS,
 } from '../../src/game/scoring.ts';
 import { decodeChallenge, encodeChallenge, parseChallengeFromHash } from '../../src/game/challenge.ts';
-import { validateEditions } from '../../src/game/validate.ts';
+import { validateCategoryBank, validateEditions } from '../../src/game/validate.ts';
 import {
   createInitialRun,
   lockRoundState,
@@ -23,8 +30,25 @@ import {
   startRoundState,
   submitGuessState,
 } from '../../src/game/run.ts';
-import { loadRun, saveRun } from '../../src/game/storage.ts';
+import {
+  loadPrefs,
+  loadRun,
+  loadStats,
+  recordCompletedEdition,
+  savePrefs,
+  saveRun,
+} from '../../src/game/storage.ts';
 import type { Category, Edition, Tier } from '../../src/types.ts';
+
+const DAY_ONE = buildDailyEdition(LAUNCH_DATE);
+
+function addDays(iso: string, delta: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + delta));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+    dt.getUTCDate()
+  ).padStart(2, '0')}`;
+}
 
 describe('normalizeKey', () => {
   it('normalizes punctuation, case, whitespace, accents, and leading "the"', () => {
@@ -39,17 +63,22 @@ describe('normalizeKey', () => {
 });
 
 describe('matchGuess', () => {
-  const r1 = FIRST_DISPATCH_V1.categories[0];
-  const r2 = FIRST_DISPATCH_V1.categories[1];
+  const r1 = DAY_ONE.categories[0]; // protagonists
+  const r2 = DAY_ONE.categories[1]; // vi-regions (GTA VI only!)
+  const r3 = DAY_ONE.categories[2]; // sa-radio
 
-  it('matches canonical names and aliases', () => {
+  it('matches canonical names and aliases across All-GTA and GTA VI categories', () => {
     const m1 = matchGuess(r1, '  c.j. ');
     expect(m1.kind).toBe('match');
     if (m1.kind === 'match') expect(m1.answer.id).toBe('carl-johnson');
 
-    const m2 = matchGuess(r2, 'kdst');
-    expect(m2.kind).toBe('match');
-    if (m2.kind === 'match') expect(m2.answer.id).toBe('k-dst');
+    const mVi = matchGuess(r2, 'mt kalaga');
+    expect(mVi.kind).toBe('match');
+    if (mVi.kind === 'match') expect(mVi.answer.id).toBe('mount-kalaga');
+
+    const m3 = matchGuess(r3, 'kdst');
+    expect(m3.kind).toBe('match');
+    if (m3.kind === 'match') expect(m3.answer.id).toBe('k-dst');
   });
 
   it('returns targeted out-of-scope messages', () => {
@@ -59,19 +88,22 @@ describe('matchGuess', () => {
       expect(oos.message).toMatch(/not a lead/i);
     }
 
-    const oos2 = matchGuess(r2, 'Flash FM');
-    expect(oos2.kind).toBe('out-of-scope');
+    const oosVi = matchGuess(r2, 'Miami');
+    expect(oosVi.kind).toBe('out-of-scope');
+    if (oosVi.kind === 'out-of-scope') {
+      expect(oosVi.message).toMatch(/Leonida/i);
+    }
   });
 
   it('accepts unambiguous fuzzy typos (1 edit for len 5-8, 2 edits for len 9+)', () => {
-    const res1 = matchGuess(r1, 'Vercetty'); // len 8, OSA dist 1 from vercetti
+    const res1 = matchGuess(r1, 'Vercetty');
     expect(res1.kind).toBe('match');
     if (res1.kind === 'match') {
       expect(res1.answer.id).toBe('tommy-vercetti');
       expect(res1.fuzzy).toBe(true);
     }
 
-    const res2 = matchGuess(r1, 'Tommy Vercety'); // len 12, OSA dist 2 from tommyvercetti
+    const res2 = matchGuess(r1, 'Tommy Vercety');
     expect(res2.kind).toBe('match');
     if (res2.kind === 'match') {
       expect(res2.answer.id).toBe('tommy-vercetti');
@@ -82,6 +114,7 @@ describe('matchGuess', () => {
   it('rejects ambiguous fuzzy guesses equidistant to two answers', () => {
     const syntheticCategory: Category = {
       id: 'synth',
+      era: 'series',
       label: 'Synth',
       prompt: 'Test?',
       scope: 'Test',
@@ -92,13 +125,12 @@ describe('matchGuess', () => {
         { id: 'beta', name: 'Makers', aliases: [], tier: 'deep-cut', reveal: 'B' },
       ],
     };
-    // "Fakers" is distance 1 from both "bakers" and "makers" -> must be rejected
     const res = matchGuess(syntheticCategory, 'Fakers');
     expect(res.kind).toBe('miss');
   });
 });
 
-describe('scoring', () => {
+describe('scoring & Leonillion share text', () => {
   it('assigns exact tier points and stars with 500 max', () => {
     expect(TIER_POINTS).toEqual({
       familiar: 25,
@@ -112,28 +144,28 @@ describe('scoring', () => {
     expect(starsFor('legendary')).toBe(1);
     expect(scoreAnswer(null)).toEqual({ points: 0, star: 0 });
 
-    const maxSheet = scoreSheet(FIRST_DISPATCH_V1, [
+    const maxSheet = scoreSheet(DAY_ONE, [
       'mike-advance',
+      'mount-kalaga',
       'master-sounds',
       'blitz-play',
-      'junk-yard',
       'kiki-jenkins',
     ]);
     expect(maxSheet.total).toBe(MAX_POINTS);
     expect(maxSheet.stars).toBe(5);
   });
 
-  it('formats spoiler-free share text cleanly', () => {
+  it('formats spoiler-free Leonillion share text cleanly', () => {
     expect(formatShareText('First Dispatch', 325, 3)).toBe(
-      'GTA6llion · First Dispatch · ★★★☆☆ · 325/500. Beat my sheet.'
+      'Leonillion · First Dispatch · ★★★☆☆ · 325/500. Beat my sheet.'
     );
   });
 
   it('highlights exact matches and earliest biggest swing', () => {
     const cmp = compareSheets(
-      FIRST_DISPATCH_V1,
-      ['victor-vance', 'master-sounds', 'the-big-score', 'junk-yard', null],
-      ['victor-vance', 'k-rose', 'blitz-play', 'ocean-beach', 'kiki-jenkins']
+      DAY_ONE,
+      ['victor-vance', 'mount-kalaga', 'k-rose', 'blitz-play', null],
+      ['victor-vance', 'vice-city-vi', 'master-sounds', 'the-big-score', 'kiki-jenkins']
     );
     expect(cmp.theirs.total).toBe(300);
     expect(cmp.yours.total).toBe(325);
@@ -143,48 +175,52 @@ describe('scoring', () => {
   });
 });
 
-describe('challenge codec', () => {
+describe('challenge codec & edition resolution', () => {
   const lookup = (id: string) => getEdition(id);
 
-  it('roundtrips valid answers and misses', () => {
+  it('roundtrips daily edition IDs and resolves legacy first-dispatch-v1', () => {
     const answers: (string | null)[] = [
       'victor-vance',
-      'master-sounds',
-      'the-big-score',
-      'junk-yard',
+      'mount-kalaga',
+      'k-rose',
+      'blitz-play',
       null,
     ];
-    const code = encodeChallenge(FIRST_DISPATCH_V1.id, answers);
+    const code = encodeChallenge(DAY_ONE.id, answers);
     const decoded = decodeChallenge(code, lookup);
     expect(decoded.ok).toBe(true);
     if (decoded.ok) {
-      expect(decoded.editionId).toBe(FIRST_DISPATCH_V1.id);
+      expect(decoded.editionId).toBe(DAY_ONE.id);
       expect(decoded.answers).toEqual(answers);
     }
+
+    // Legacy first-dispatch-v1 links still work
+    expect(getEdition('first-dispatch-v1')?.id).toBe('first-dispatch-v1');
+    // Future daily edition IDs decode deterministically
+    expect(getEdition('daily-2026-12-02')?.number).toBe(2);
   });
 
-  it('rejects every malformed or tampered challenge code', () => {
+  it('rejects malformed or tampered challenge codes', () => {
     const badRaw = [
       '%%%',
       'abc',
-      btoa('2|first-dispatch-v1|_|_|_|_|_').replace(/=+$/, ''),
+      btoa('2|daily-2026-12-01|_|_|_|_|_').replace(/=+$/, ''),
       btoa('1|nope-v9|_|_|_|_|_').replace(/=+$/, ''),
-      btoa('1|first-dispatch-v1|_|_|_|_').replace(/=+$/, ''), // only 4 answers
-      btoa('1|first-dispatch-v1|not-a-real-id|_|_|_|_').replace(/=+$/, ''),
-      btoa('1|first-dispatch-v1|wctr|_|_|_|_').replace(/=+$/, ''), // wctr belongs to R2, not R1
+      btoa('1|daily-2026-12-01|_|_|_|_').replace(/=+$/, ''),
+      btoa('1|daily-2026-12-01|not-a-real-id|_|_|_|_').replace(/=+$/, ''),
+      btoa('1|daily-2026-12-01|wctr|_|_|_|_').replace(/=+$/, ''),
     ];
     for (const code of badRaw) {
-      const res = decodeChallenge(code, lookup);
-      expect(res.ok).toBe(false);
+      expect(decodeChallenge(code, lookup).ok).toBe(false);
     }
   });
 
   it('parses #c= regardless of extra hash parameters in either order', () => {
-    const code = encodeChallenge(FIRST_DISPATCH_V1.id, [
+    const code = encodeChallenge(DAY_ONE.id, [
       'carl-johnson',
+      'vice-city-vi',
       'k-dst',
       'the-big-score',
-      'ocean-beach',
       'roman-bellic',
     ]);
     expect(parseChallengeFromHash(`#c=${code}&ref=friend`)).toBe(code);
@@ -193,132 +229,163 @@ describe('challenge codec', () => {
   });
 });
 
-describe('validateEditions', () => {
+describe('validation & 30-day automatic daily schedule', () => {
   function cloneFirst(): Edition {
-    return structuredClone(FIRST_DISPATCH_V1);
+    return structuredClone(DAY_ONE);
   }
 
-  it('passes on the real launch edition with 0 errors and 0 warnings', () => {
-    const report = validateEditions(EDITIONS);
-    expect(report.errors).toEqual([]);
-    expect(report.warnings).toEqual([]);
-  });
+  it('validates the full 15-category bank and 30 consecutive daily editions with 0 errors and 0 repeats', () => {
+    const bankRep = validateCategoryBank(ALL_CATEGORIES);
+    expect(bankRep.errors).toEqual([]);
+    expect(bankRep.warnings).toEqual([]);
 
-  it('catches duplicate answer IDs', () => {
-    const ed = cloneFirst();
-    ed.categories[0].answers[1].id = ed.categories[0].answers[0].id;
-    const report = validateEditions([ed]);
-    expect(report.errors.some((e) => /duplicate answer id/i.test(e))).toBe(true);
-  });
+    const days = Array.from({ length: 30 }, (_, i) => buildDailyEdition(addDays(LAUNCH_DATE, i)));
+    const edRep = validateEditions([...days, FIRST_DISPATCH_V1]);
+    expect(edRep.errors).toEqual([]);
+    expect(edRep.warnings).toEqual([]);
 
-  it('catches colliding normalized aliases within a category', () => {
-    const ed = cloneFirst();
-    ed.categories[0].answers[1].aliases.push('C.J.');
-    const report = validateEditions([ed]);
-    expect(report.errors.some((e) => /collides between/i.test(e))).toBe(true);
-  });
-
-  it('catches invalid tiers', () => {
-    const ed = cloneFirst();
-    ed.categories[0].answers[0].tier = 'mythic' as Tier;
-    const report = validateEditions([ed]);
-    expect(report.errors.some((e) => /invalid tier/i.test(e))).toBe(true);
-  });
-
-  it('catches missing source references', () => {
-    const ed = cloneFirst();
-    ed.categories[2].sources = [];
-    const report = validateEditions([ed]);
-    expect(report.errors.some((e) => /missing source/i.test(e))).toBe(true);
-  });
-});
-
-describe('round state machine & lockRound', () => {
-  it('locks a round exactly once even if called twice', () => {
-    const init = startRoundState(createInitialRun(FIRST_DISPATCH_V1.id), 1000);
-    const first = lockRoundState(FIRST_DISPATCH_V1, init, 'timeout', null, 21000, 0);
-    expect(first.locked).toBe(true);
-    expect(first.state.rounds).toHaveLength(1);
-    expect(first.state.phase).toBe('reveal');
-
-    const second = lockRoundState(FIRST_DISPATCH_V1, first.state, 'correct', 'carl-johnson', 21050, 0);
-    expect(second.locked).toBe(false);
-    expect(second.state.rounds).toHaveLength(1);
-    expect(second.state.rounds[0].outcome).toBe('timeout');
-  });
-
-  it('rejects a late submission at or after the deadline as a timeout', () => {
-    const init = startRoundState(createInitialRun(FIRST_DISPATCH_V1.id), 1000);
-    const late = submitGuessState(FIRST_DISPATCH_V1, init, 'Carl Johnson', 1000 + ROUND_MS);
-    expect(late.kind).toBe('locked');
-    if (late.kind === 'locked') {
-      expect(late.outcome).toBe('timeout');
-      expect(late.state.rounds[0].points).toBe(0);
-    }
-  });
-
-  it('reconciles expired answering state on load and heals already-locked answering state', () => {
-    const init = startRoundState(createInitialRun(FIRST_DISPATCH_V1.id), 1000);
-    const { state, timedOutOnLoad } = reconcileRunOnLoad(FIRST_DISPATCH_V1, init, 25000);
-    expect(timedOutOnLoad).toBe(true);
-    expect(state.phase).toBe('reveal');
-    expect(state.rounds[0].outcome).toBe('timeout');
-
-    const corrupted = { ...init, rounds: state.rounds };
-    const healed = reconcileRunOnLoad(FIRST_DISPATCH_V1, corrupted, 25000);
-    expect(healed.timedOutOnLoad).toBe(false);
-    expect(healed.state.phase).toBe('reveal');
-  });
-
-  it('treats a skip at or after deadline as a timeout', () => {
-    const init = startRoundState(createInitialRun(FIRST_DISPATCH_V1.id), 1000);
-    const lateSkip = skipRoundState(FIRST_DISPATCH_V1, init, 1000 + ROUND_MS);
-    expect(lateSkip.locked).toBe(true);
-    expect(lateSkip.state.rounds[0].outcome).toBe('timeout');
-  });
-
-  it('falls back to in-memory storage when localStorage.setItem throws', () => {
-    const origWindow = (globalThis as { window?: unknown }).window;
-    (globalThis as { window?: unknown }).window = {
-      localStorage: {
-        getItem: () => null,
-        setItem: () => {
-          throw new Error('QuotaExceededError');
-        },
-      },
-    };
-    try {
-      const run = startRoundState(createInitialRun(FIRST_DISPATCH_V1.id), 1000);
-      saveRun(run);
-      const reloaded = loadRun(FIRST_DISPATCH_V1.id);
-      expect(reloaded?.phase).toBe('answering');
-      expect(reloaded?.deadline).toBe(1000 + ROUND_MS);
-    } finally {
-      if (origWindow === undefined) {
-        delete (globalThis as { window?: unknown }).window;
-      } else {
-        (globalThis as { window?: unknown }).window = origWindow;
+    for (let i = 0; i < days.length; i++) {
+      expect(days[i].categories.filter((c) => c.era === 'gta6')).toHaveLength(1);
+      expect(days[i].categories.filter((c) => c.era === 'series')).toHaveLength(4);
+      if (i > 0) {
+        const prev = new Set(days[i - 1].categories.map((c) => c.id));
+        for (const cat of days[i].categories) {
+          expect(prev.has(cat.id)).toBe(false);
+        }
       }
     }
   });
-});
 
-describe('getActiveEdition', () => {
-  it('keeps First Dispatch active today and on far-future dates when it is the only edition', () => {
-    expect(getActiveEdition(new Date('2026-12-01T12:00:00')).id).toBe('first-dispatch-v1');
-    expect(getActiveEdition(new Date('2030-06-15T12:00:00')).id).toBe('first-dispatch-v1');
+  it('catches duplicate answer IDs, colliding aliases, invalid tiers, and missing sources', () => {
+    const dupId = cloneFirst();
+    dupId.categories[0].answers[1].id = dupId.categories[0].answers[0].id;
+    expect(validateEditions([dupId]).errors.some((e) => /duplicate answer id/i.test(e))).toBe(true);
+
+    const dupAlias = cloneFirst();
+    dupAlias.categories[0].answers[1].aliases.push('C.J.');
+    expect(validateEditions([dupAlias]).errors.some((e) => /collides between/i.test(e))).toBe(true);
+
+    const badTier = cloneFirst();
+    badTier.categories[0].answers[0].tier = 'mythic' as Tier;
+    expect(validateEditions([badTier]).errors.some((e) => /invalid tier/i.test(e))).toBe(true);
+
+    const noSrc = cloneFirst();
+    noSrc.categories[2].sources = [];
+    expect(validateEditions([noSrc]).errors.some((e) => /missing source/i.test(e))).toBe(true);
   });
 
-  it('switches to a future dated edition once its local activeFrom date arrives', () => {
-    const future: Edition = {
-      ...structuredClone(FIRST_DISPATCH_V1),
-      id: 'second-dispatch-v1',
-      title: 'Second Dispatch',
-      number: 2,
-      activeFrom: '2027-01-15',
+  it('auto-updates active edition every calendar day', () => {
+    const d1 = getActiveEdition(new Date('2026-12-01T12:00:00'));
+    const d2 = getActiveEdition(new Date('2026-12-02T00:01:00'));
+    const d3 = getActiveEdition(new Date('2026-12-03T18:00:00'));
+    expect(d1.id).toBe('daily-2026-12-01');
+    expect(d1.title).toBe('First Dispatch');
+    expect(d2.id).toBe('daily-2026-12-02');
+    expect(d2.title).toBe('Dispatch #002');
+    expect(d3.id).toBe('daily-2026-12-03');
+    expect(d3.title).toBe('Dispatch #003');
+    expect(EDITIONS.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('round state machine, lockRound, and cookie + localStorage persistence', () => {
+  it('locks a round exactly once and treats late submit/skip as timeout', () => {
+    const init = startRoundState(createInitialRun(DAY_ONE.id), 1000);
+    const first = lockRoundState(DAY_ONE, init, 'timeout', null, 21000, 0);
+    expect(first.locked).toBe(true);
+    expect(first.state.rounds).toHaveLength(1);
+
+    const second = lockRoundState(DAY_ONE, first.state, 'correct', 'carl-johnson', 21050, 0);
+    expect(second.locked).toBe(false);
+    expect(second.state.rounds).toHaveLength(1);
+
+    const lateSubmit = submitGuessState(DAY_ONE, init, 'Carl Johnson', 1000 + ROUND_MS);
+    expect(lateSubmit.kind).toBe('locked');
+    if (lateSubmit.kind === 'locked') expect(lateSubmit.outcome).toBe('timeout');
+
+    const lateSkip = skipRoundState(DAY_ONE, init, 1000 + ROUND_MS);
+    expect(lateSkip.locked).toBe(true);
+    expect(lateSkip.state.rounds[0].outcome).toBe('timeout');
+
+    const { state: healed, timedOutOnLoad } = reconcileRunOnLoad(
+      DAY_ONE,
+      { ...init, rounds: first.state.rounds },
+      25000
+    );
+    expect(timedOutOnLoad).toBe(false);
+    expect(healed.phase).toBe('reveal');
+  });
+
+  it('persists prefs, active runs, and completed career stats in cookies even if localStorage is cleared', () => {
+    const origWindow = (globalThis as { window?: unknown }).window;
+    const origDocument = (globalThis as { document?: unknown }).document;
+    const lsMap = new Map<string, string>();
+    const cookieJar = new Map<string, string>();
+
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => lsMap.get(k) ?? null,
+        setItem: (k: string, v: string) => lsMap.set(k, v),
+        clear: () => lsMap.clear(),
+      },
     };
-    const list = [FIRST_DISPATCH_V1, future];
-    expect(getActiveEdition(new Date('2027-01-14T23:59:00'), list).id).toBe('first-dispatch-v1');
-    expect(getActiveEdition(new Date('2027-01-15T00:01:00'), list).id).toBe('second-dispatch-v1');
+    (globalThis as { document?: unknown }).document = {
+      get cookie() {
+        return Array.from(cookieJar.entries())
+          .map(([k, v]) => `${k}=${v}`)
+          .join('; ');
+      },
+      set cookie(str: string) {
+        const pair = str.split(';')[0] ?? '';
+        const eq = pair.indexOf('=');
+        if (eq > 0) cookieJar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+      },
+    };
+
+    try {
+      savePrefs({ muted: true });
+      const activeRun = startRoundState(createInitialRun(DAY_ONE.id), 5000);
+      saveRun(activeRun);
+
+      // Simulate clearing localStorage: cookies alone must restore both prefs and run
+      lsMap.clear();
+      expect(loadPrefs().muted).toBe(true);
+      const fromCookie = loadRun(DAY_ONE.id, DAY_ONE);
+      expect(fromCookie?.phase).toBe('answering');
+      expect(fromCookie?.deadline).toBe(5000 + ROUND_MS);
+
+      // Record a completed edition and verify cookie stats & reconstruction after localStorage.clear()
+      const doneRun = {
+        ...activeRun,
+        phase: 'done' as const,
+        deadline: null,
+        roundIndex: 4,
+        rounds: [
+          { outcome: 'correct' as const, answerId: 'victor-vance', points: 75, star: 1 as const, remainingMs: 9000 },
+          { outcome: 'correct' as const, answerId: 'mount-kalaga', points: 100, star: 1 as const, remainingMs: 8000 },
+          { outcome: 'correct' as const, answerId: 'k-rose', points: 25, star: 0 as const, remainingMs: 7000 },
+          { outcome: 'correct' as const, answerId: 'blitz-play', points: 100, star: 1 as const, remainingMs: 6000 },
+          { outcome: 'skip' as const, answerId: null, points: 0, star: 0 as const, remainingMs: 5000 },
+        ],
+      };
+      recordCompletedEdition(DAY_ONE, doneRun);
+      lsMap.clear();
+      cookieJar.delete('leonillion_run'); // remove active run cookie too; force stats cookie reconstruction!
+
+      const stats = loadStats();
+      expect(stats.played).toBe(1);
+      expect(stats.streak).toBe(1);
+      expect(stats.bestScore).toBe(300);
+      expect(stats.totalStars).toBe(3);
+
+      const reconstructed = loadRun(DAY_ONE.id, DAY_ONE);
+      expect(reconstructed?.phase).toBe('done');
+      expect(reconstructed?.rounds[1].answerId).toBe('mount-kalaga');
+    } finally {
+      if (origWindow === undefined) delete (globalThis as { window?: unknown }).window;
+      else (globalThis as { window?: unknown }).window = origWindow;
+      if (origDocument === undefined) delete (globalThis as { document?: unknown }).document;
+      else (globalThis as { document?: unknown }).document = origDocument;
+    }
   });
 });

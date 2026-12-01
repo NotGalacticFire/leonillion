@@ -4,8 +4,8 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/600.css';
 import './styles.css';
 
-import type { Edition, RunState } from './types.ts';
-import { getActiveEdition, getEdition } from './data/editions/index.ts';
+import type { Answer, Edition, RunState } from './types.ts';
+import { formatLocalDate, getActiveEdition, getEdition } from './data/editions/index.ts';
 import {
   buildChallengeUrl,
   decodeChallenge,
@@ -22,11 +22,24 @@ import {
   startRoundState,
   submitGuessState,
 } from './game/run.ts';
-import { formatShareText, scoreSheet } from './game/scoring.ts';
-import { loadRun, recordChallenge, saveRun } from './game/storage.ts';
+import { formatShareText, MAX_POINTS, scoreSheet } from './game/scoring.ts';
+import {
+  loadRun,
+  loadStats,
+  recordChallenge,
+  recordCompletedEdition,
+  saveRun,
+} from './game/storage.ts';
 import { radioAudio } from './audio.ts';
+import {
+  animateCountUp,
+  bindCardTilt,
+  formatCountdownToMidnight,
+  prefersReducedMotion,
+} from './ui/animate.ts';
 import { renderIntroScreen } from './ui/intro.ts';
 import { formatTimerDisplay, renderRoundScreen } from './ui/round.ts';
+import { renderHeatRunScreen, startHeatRunAnimation } from './ui/heatRun.ts';
 import { renderRevealScreen } from './ui/reveal.ts';
 import { renderSlipScreen } from './ui/slip.ts';
 import { renderChallengeIntroScreen } from './ui/challengeIntro.ts';
@@ -39,6 +52,12 @@ interface ActiveChallenge {
   answers: (string | null)[];
 }
 
+interface PendingHeatRun {
+  answer: Answer;
+  prevTotal: number;
+  prevStars: number;
+}
+
 class App {
   private root: HTMLElement;
   private edition: Edition;
@@ -48,15 +67,26 @@ class App {
   private resumedOnLoad = false;
   private shareUrl: string | null = null;
   private shareStatus = '';
+  private activeLocalDate: string;
+  private dailyNotice = '';
+
   private tickInterval: number | null = null;
   private deadlineTimeout: number | null = null;
 
+  private pendingHeatRun: PendingHeatRun | null = null;
+  private cancelHeatRun: (() => void) | null = null;
+  private cleanupViewEffects: (() => void)[] = [];
+  private shouldAnimateRevealPts = false;
+  private shouldAnimateFinalTotals = false;
+
   constructor(root: HTMLElement) {
     this.root = root;
+    this.activeLocalDate = formatLocalDate(new Date());
     this.edition = getActiveEdition();
     this.run = createInitialRun(this.edition.id);
     this.bindEvents();
     this.syncFromLocation(true);
+    this.startDailyWatchers();
     window.addEventListener('hashchange', () => {
       this.syncFromLocation(false);
     });
@@ -73,13 +103,61 @@ class App {
     }
   }
 
+  private clearViewEffects(): void {
+    if (this.cancelHeatRun) {
+      const fn = this.cancelHeatRun;
+      this.cancelHeatRun = null;
+      fn();
+    }
+    for (const fn of this.cleanupViewEffects) {
+      fn();
+    }
+    this.cleanupViewEffects = [];
+  }
+
+  private startDailyWatchers(): void {
+    const checkRollover = () => {
+      const now = new Date();
+      const timerEl = this.root.querySelector<HTMLElement>('[data-testid="next-dispatch-timer"]');
+      if (timerEl) {
+        timerEl.textContent = formatCountdownToMidnight(now);
+      }
+
+      const today = formatLocalDate(now);
+      if (today !== this.activeLocalDate) {
+        this.activeLocalDate = today;
+        if (
+          !this.activeChallenge &&
+          !this.pendingHeatRun &&
+          this.run.phase !== 'answering' &&
+          this.run.phase !== 'reveal'
+        ) {
+          const fresh = getActiveEdition(now);
+          this.dailyNotice = `New daily dispatch live: ${fresh.title}`;
+          this.syncFromLocation(false);
+        }
+      }
+    };
+
+    window.setInterval(checkRollover, 1000);
+    window.addEventListener('focus', checkRollover);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkRollover();
+      }
+    });
+  }
+
   private syncFromLocation(isInitialLoad: boolean): void {
     this.clearTimers();
+    this.clearViewEffects();
+    this.pendingHeatRun = null;
     this.invalidReason = null;
     this.activeChallenge = null;
     this.shareUrl = null;
     this.shareStatus = '';
     this.resumedOnLoad = false;
+    this.shouldAnimateRevealPts = false;
 
     const hashCode = parseChallengeFromHash(window.location.hash);
 
@@ -105,10 +183,11 @@ class App {
         openedAt: Date.now(),
       });
     } else {
+      this.activeLocalDate = formatLocalDate(new Date());
       this.edition = getActiveEdition();
     }
 
-    const saved = loadRun(this.edition.id);
+    const saved = loadRun(this.edition.id, this.edition);
     if (saved) {
       const { state, timedOutOnLoad } = reconcileRunOnLoad(this.edition, saved, Date.now());
       this.run = state;
@@ -117,10 +196,14 @@ class App {
       } else if (this.run.phase === 'answering' && isInitialLoad) {
         this.resumedOnLoad = true;
       }
+      if (this.run.phase === 'done') {
+        recordCompletedEdition(this.edition, this.run);
+      }
     } else {
       this.run = createInitialRun(this.edition.id);
     }
 
+    this.shouldAnimateFinalTotals = this.run.phase === 'done';
     this.render();
 
     if (this.run.phase === 'answering') {
@@ -186,6 +269,7 @@ class App {
     this.clearTimers();
     this.run = state;
     saveRun(this.run);
+    this.shouldAnimateRevealPts = false;
     this.render();
     this.focusNextButton();
   }
@@ -206,6 +290,7 @@ class App {
 
   private handleStart(): void {
     radioAudio.unlock();
+    this.dailyNotice = '';
     this.resumedOnLoad = false;
     this.run = startRoundState(this.run, Date.now());
     saveRun(this.run);
@@ -215,7 +300,25 @@ class App {
     this.focusInputSync();
   }
 
+  private finishHeatRun(): void {
+    if (!this.pendingHeatRun) return;
+    this.clearViewEffects();
+    this.pendingHeatRun = null;
+
+    const justResult = this.run.rounds[this.run.roundIndex];
+    this.shouldAnimateRevealPts = Boolean(justResult && justResult.points > 0);
+    this.render();
+
+    if (justResult?.outcome === 'correct' && justResult.star === 1) {
+      radioAudio.playStarChirp();
+    }
+    this.focusNextButton();
+  }
+
   private handleSubmit(rawGuess: string): void {
+    const prevTotal = this.run.rounds.reduce((sum, r) => sum + r.points, 0);
+    const prevStars = this.run.rounds.reduce((sum, r) => sum + r.star, 0);
+
     const res = submitGuessState(this.edition, this.run, rawGuess, Date.now());
     if (res.kind === 'ignored') return;
 
@@ -224,6 +327,25 @@ class App {
       this.run = res.state;
       saveRun(this.run);
       const justResult = this.run.rounds[this.run.roundIndex];
+
+      if (res.outcome === 'correct' && justResult?.answerId && !prefersReducedMotion()) {
+        const cat = this.edition.categories[this.run.roundIndex];
+        const answer = cat?.answers.find((a) => a.id === justResult.answerId);
+        if (answer) {
+          this.pendingHeatRun = { answer, prevTotal, prevStars };
+          this.render();
+          this.cancelHeatRun = startHeatRunAnimation({
+            root: this.root,
+            tier: answer.tier,
+            prevTotal,
+            onZoneCross: (idx) => radioAudio.playZoneTick(idx),
+            onComplete: () => this.finishHeatRun(),
+          });
+          return;
+        }
+      }
+
+      this.shouldAnimateRevealPts = false;
       this.render();
       if (res.outcome === 'correct' && justResult?.star === 1) {
         radioAudio.playStarChirp();
@@ -260,6 +382,7 @@ class App {
     this.clearTimers();
     this.run = state;
     saveRun(this.run);
+    this.shouldAnimateRevealPts = false;
     this.render();
     this.focusNextButton();
   }
@@ -270,6 +393,12 @@ class App {
     const nextRun = advanceAfterReveal(this.edition, this.run, Date.now());
     this.run = nextRun;
     saveRun(this.run);
+
+    if (this.run.phase === 'done') {
+      recordCompletedEdition(this.edition, this.run);
+      this.shouldAnimateFinalTotals = true;
+    }
+
     this.render();
 
     if (this.run.phase === 'answering') {
@@ -289,13 +418,14 @@ class App {
     const text = formatShareText(this.edition.title, scored.total, scored.stars);
 
     this.shareUrl = url;
+    this.shouldAnimateFinalTotals = false;
 
     if (!copyOnly && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       this.shareStatus = 'Challenge link ready';
       this.render();
       try {
         await navigator.share({
-          title: 'GTA6llion',
+          title: 'Leonillion',
           text,
           url,
         });
@@ -333,6 +463,8 @@ class App {
 
   private clearChallengeHash(): void {
     this.clearTimers();
+    this.clearViewEffects();
+    this.pendingHeatRun = null;
     this.activeChallenge = null;
     this.invalidReason = null;
     this.shareUrl = null;
@@ -354,6 +486,14 @@ class App {
     }
   }
 
+  private pulseEqualizer(): void {
+    const eq = this.root.querySelector<HTMLElement>('[data-fm-eq]');
+    if (!eq) return;
+    eq.classList.remove('is-pulsing');
+    void eq.offsetWidth;
+    eq.classList.add('is-pulsing');
+  }
+
   private bindEvents(): void {
     this.root.addEventListener('click', (e) => {
       const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-action]');
@@ -362,12 +502,19 @@ class App {
 
       if (action === 'toggle-mute') {
         radioAudio.toggleMute();
-        // Update in place so we never disturb an active round input or timer.
-        if (this.run.phase === 'answering') {
+        // Update in place so we never disturb active animations, input, or timer.
+        if (this.run.phase === 'answering' || this.pendingHeatRun) {
           this.updateMuteButtons();
         } else {
+          this.shouldAnimateFinalTotals = false;
+          this.shouldAnimateRevealPts = false;
           this.render();
         }
+        return;
+      }
+
+      if (action === 'skip-heat-run') {
+        this.finishHeatRun();
         return;
       }
 
@@ -402,6 +549,13 @@ class App {
       }
     });
 
+    this.root.addEventListener('keydown', (e) => {
+      if (this.pendingHeatRun && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        this.finishHeatRun();
+      }
+    });
+
     this.root.addEventListener('submit', (e) => {
       const form = (e.target as HTMLElement | null)?.closest<HTMLFormElement>('[data-form="guess"]');
       if (!form) return;
@@ -414,15 +568,72 @@ class App {
       const input = e.target as HTMLElement | null;
       if (input && input.matches('[data-testid="guess-input"]')) {
         input.setAttribute('aria-invalid', 'false');
+        this.pulseEqualizer();
       }
     });
   }
 
+  private runPostRenderAnimations(): void {
+    this.cleanupViewEffects.push(bindCardTilt(this.root));
+
+    if (this.shouldAnimateRevealPts) {
+      this.shouldAnimateRevealPts = false;
+      const ptsEl = this.root.querySelector<HTMLElement>('[data-testid="reveal-points"][data-target-pts]');
+      if (ptsEl) {
+        const target = Number(ptsEl.dataset.targetPts) || 0;
+        if (target > 0) {
+          this.cleanupViewEffects.push(
+            animateCountUp(ptsEl, 0, target, 340, (v) => `+${v}`)
+          );
+        }
+      }
+    }
+
+    if (this.shouldAnimateFinalTotals) {
+      this.shouldAnimateFinalTotals = false;
+      const slipTotalEl = this.root.querySelector<HTMLElement>('[data-testid="slip-total"][data-target-total]');
+      if (slipTotalEl) {
+        const target = Number(slipTotalEl.dataset.targetTotal) || 0;
+        this.cleanupViewEffects.push(
+          animateCountUp(slipTotalEl, 0, target, 620, (v) => `${v}/${MAX_POINTS}`)
+        );
+      }
+
+      const theirEl = this.root.querySelector<HTMLElement>('[data-testid="their-total"][data-target-total]');
+      const yourEl = this.root.querySelector<HTMLElement>('[data-testid="your-total"][data-target-total]');
+      if (theirEl && yourEl) {
+        const theirTarget = Number(theirEl.dataset.targetTotal) || 0;
+        const yourTarget = Number(yourEl.dataset.targetTotal) || 0;
+        this.cleanupViewEffects.push(
+          animateCountUp(theirEl, 0, theirTarget, 680, (v) => String(v))
+        );
+        this.cleanupViewEffects.push(
+          animateCountUp(yourEl, 0, yourTarget, 680, (v) => String(v))
+        );
+      }
+    }
+  }
+
   private render(): void {
+    this.clearViewEffects();
     const muted = radioAudio.isMuted();
+    const stats = loadStats();
 
     if (this.invalidReason) {
       this.root.innerHTML = renderInvalidLinkScreen(this.invalidReason, muted);
+      this.runPostRenderAnimations();
+      return;
+    }
+
+    if (this.pendingHeatRun) {
+      this.root.innerHTML = renderHeatRunScreen({
+        edition: this.edition,
+        run: this.run,
+        answer: this.pendingHeatRun.answer,
+        prevTotal: this.pendingHeatRun.prevTotal,
+        prevStars: this.pendingHeatRun.prevStars,
+        muted,
+      });
       return;
     }
 
@@ -435,6 +646,7 @@ class App {
         shareUrl: this.shareUrl,
         shareStatus: this.shareStatus,
       });
+      this.runPostRenderAnimations();
       return;
     }
 
@@ -445,11 +657,13 @@ class App {
         muted,
         resumeRoundIndex: null,
       });
+      this.runPostRenderAnimations();
       return;
     }
 
     if (this.run.phase === 'intro') {
-      this.root.innerHTML = renderIntroScreen(this.edition, muted);
+      this.root.innerHTML = renderIntroScreen(this.edition, muted, stats, this.dailyNotice);
+      this.runPostRenderAnimations();
       return;
     }
 
@@ -468,6 +682,7 @@ class App {
         resumedOnLoad: this.resumedOnLoad,
         challengeTarget,
       });
+      this.runPostRenderAnimations();
       return;
     }
 
@@ -478,16 +693,19 @@ class App {
         muted,
         inChallenge: this.activeChallenge !== null,
       });
+      this.runPostRenderAnimations();
       return;
     }
 
     this.root.innerHTML = renderSlipScreen({
       edition: this.edition,
       run: this.run,
+      stats,
       muted,
       shareUrl: this.shareUrl,
       shareStatus: this.shareStatus,
     });
+    this.runPostRenderAnimations();
   }
 }
 

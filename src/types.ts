@@ -1,5 +1,7 @@
 export type Tier = 'familiar' | 'fan-pick' | 'deep-cut' | 'legendary';
 
+export type CategoryEra = 'gta6' | 'series';
+
 export interface Answer {
   id: string;
   name: string;
@@ -15,6 +17,7 @@ export interface OutOfScopeRule {
 
 export interface Category {
   id: string;
+  era: CategoryEra;
   label: string;
   prompt: string;
   scope: string;
@@ -28,7 +31,7 @@ export interface Edition {
   id: string;
   title: string;
   number: number;
-  /** Local YYYY-MM-DD activation date, or null for the evergreen launch edition. */
+  /** Local YYYY-MM-DD activation date, or null for evergreen legacy edition. */
   activeFrom: string | null;
   frozenAt: string;
   categories: Category[];
@@ -55,6 +58,16 @@ export interface RunState {
   frozenRemainingMs: number;
   lastGuess: string;
   rounds: RoundResult[];
+}
+
+export interface PlayerStats {
+  played: number;
+  streak: number;
+  maxStreak: number;
+  bestScore: number;
+  totalStars: number;
+  lastCompletedDate: string | null;
+  completed: Record<string, (string | null)[]>;
 }
 
 export interface IncomingChallenge {

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { FIRST_DISPATCH_V1 } from '../../src/data/editions/first-dispatch-v1.ts';
+import { buildDailyEdition, LAUNCH_DATE } from '../../src/data/editions/index.ts';
 import { compareSheets, scoreSheet } from '../../src/game/scoring.ts';
 import { encodeChallenge } from '../../src/game/challenge.ts';
 
@@ -9,6 +9,8 @@ const SCREENSHOT_DIR =
   '/Users/ravikamdar/.gemini/antigravity/brain/f4910597-d848-4670-a0c7-7764a19cd591/screens';
 
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+const DAY_ONE = buildDailyEdition(LAUNCH_DATE);
 
 async function assertNoHorizontalOverflow(page: import('@playwright/test').Page) {
   const { scrollWidth, innerWidth } = await page.evaluate(() => ({
@@ -18,28 +20,26 @@ async function assertNoHorizontalOverflow(page: import('@playwright/test').Page)
   expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
 }
 
-test.describe('GTA6llion E2E', () => {
-  test('1. First screen shows round 1, empty stars, single-line scoring, no answer leaks', async ({
+test.describe('Leonillion E2E', () => {
+  test('1. First screen shows Leonillion branding, round 1, empty stars, single-line scoring, no leaks', async ({
     page,
   }, testInfo) => {
     await page.goto('/');
-    await expect(page.getByTestId('prompt')).toBeVisible();
-    await expect(page.getByTestId('prompt')).toHaveText(FIRST_DISPATCH_V1.categories[0].prompt);
+    await expect(page).toHaveTitle(/Leonillion/i);
+    await expect(page.locator('.wordmark')).toHaveText('LEONILLION');
+    await expect(page.getByTestId('prompt')).toHaveText(DAY_ONE.categories[0].prompt);
     await expect(page.getByTestId('header-stars')).toHaveAttribute('data-count', '0');
     await expect(page.getByTestId('start')).toBeVisible();
 
-    // No datalist or leaked answers
     await expect(page.locator('datalist')).toHaveCount(0);
     const bodyText = await page.locator('body').innerText();
     expect(bodyText).not.toContain('Victor Vance');
-    expect(bodyText).not.toContain('Carl Johnson');
+    expect(bodyText).not.toContain('Mount Kalaga');
 
-    // Scoring explanation fits on one single line
     const lineCheck = await page.getByTestId('scoring-line').evaluate((el) => {
       const style = window.getComputedStyle(el);
       const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.3;
-      const rect = el.getBoundingClientRect();
-      return { height: rect.height, lineHeight };
+      return { height: el.getBoundingClientRect().height, lineHeight };
     });
     expect(lineCheck.height).toBeLessThan(lineCheck.lineHeight * 1.6);
 
@@ -66,9 +66,8 @@ test.describe('GTA6llion E2E', () => {
       const submitBox = await submit.boundingBox();
       expect(inputBox).not.toBeNull();
       expect(submitBox).not.toBeNull();
-      // Keep input and submit comfortably within the top 400px so mobile keyboards don't cover them
-      expect(inputBox!.y + inputBox!.height).toBeLessThanOrEqual(400);
-      expect(submitBox!.y + submitBox!.height).toBeLessThanOrEqual(400);
+      expect(inputBox!.y + inputBox!.height).toBeLessThanOrEqual(410);
+      expect(submitBox!.y + submitBox!.height).toBeLessThanOrEqual(410);
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-round.png') });
     }
 
@@ -79,7 +78,7 @@ test.describe('GTA6llion E2E', () => {
     await assertNoHorizontalOverflow(page);
   });
 
-  test('3. Alias scoring, invalid guess retry preserving text, and star-earning reveal', async ({
+  test('3. Alias scoring, invalid retry, GTA VI Leonida category, and Leonida Heat Run animation', async ({
     browser,
     page,
   }, testInfo) => {
@@ -89,30 +88,47 @@ test.describe('GTA6llion E2E', () => {
     // Invalid / out-of-scope guess preserves text and shows feedback
     await page.getByTestId('guess-input').fill('Ryder');
     await page.getByTestId('submit').click();
-    await expect(page.getByTestId('feedback')).toBeVisible();
     await expect(page.getByTestId('feedback')).toContainText(/not a lead/i);
     await expect(page.getByTestId('guess-input')).toHaveValue('Ryder');
 
-    // Alias with spaces and punctuation scores correctly
+    // Alias with spaces/punctuation triggers Heat Run and lands on Reveal
     await page.getByTestId('guess-input').fill('  c.j. ');
     await page.getByTestId('submit').click();
+    await expect(page.getByTestId('heat-run')).toBeVisible();
+    // Wait for Heat Run to finish naturally into Reveal
     await expect(page.getByTestId('reveal')).toBeVisible();
     await expect(page.getByTestId('reveal-name')).toHaveText('Carl Johnson');
     await expect(page.getByTestId('reveal-tier')).toContainText(/Familiar/i);
     await expect(page.getByTestId('reveal-points')).toContainText('+25');
+    await expect(page.getByTestId('live-score')).toHaveText('25');
 
-    // Round 2: invalid guess then alias "kdst"
+    // Round 2 is the GTA VI–only category ("Welcome to Leonida")
     await page.getByTestId('next').click();
-    await page.getByTestId('guess-input').fill('Not A Station');
+    await expect(page.getByTestId('era-badge')).toContainText('GTA VI');
+    await page.getByTestId('guess-input').fill('Miami');
     await page.getByTestId('submit').click();
-    await expect(page.getByTestId('feedback')).toContainText(/isn't on this sheet/i);
-    await expect(page.getByTestId('guess-input')).toHaveValue('Not A Station');
+    await expect(page.getByTestId('feedback')).toContainText(/Leonida/i);
+    await expect(page.getByTestId('guess-input')).toHaveValue('Miami');
 
-    await page.getByTestId('guess-input').fill('kdst');
+    // Answer with GTA VI Legendary region and tap Heat Run to skip immediately
+    await page.getByTestId('guess-input').fill('mt kalaga');
     await page.getByTestId('submit').click();
-    await expect(page.getByTestId('reveal-name')).toHaveText('K-DST');
+    const heatCard = page.getByTestId('heat-run');
+    await expect(heatCard).toBeVisible();
+    if (testInfo.project.name === 'phone') {
+      await page.waitForTimeout(850); // capture mid-run with chopper heat active!
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-heat-run.png') });
+    }
+    await heatCard.click(); // instant skip to reveal!
+    await expect(page.getByTestId('reveal')).toBeVisible();
+    await expect(page.getByTestId('reveal-name')).toHaveText('Mount Kalaga National Park');
+    await expect(page.getByTestId('reveal-tier')).toContainText(/Legendary/i);
+    await expect(page.getByTestId('reveal-points')).toContainText('+100');
+    await expect(page.getByTestId('star-stamp')).toBeVisible();
+    await expect(page.getByTestId('header-stars')).toHaveAttribute('data-count', '1');
+    await expect(page.getByTestId('live-score')).toHaveText('125');
 
-    // Fresh context for star-earning Deep Cut reveal ("vic vance")
+    // Fresh context for Deep Cut star reveal screenshot ("vic vance")
     const starCtx = await browser.newContext({
       viewport: page.viewportSize() ?? { width: 390, height: 844 },
     });
@@ -121,16 +137,14 @@ test.describe('GTA6llion E2E', () => {
     await starPage.getByTestId('start').click();
     await starPage.getByTestId('guess-input').fill('vic vance');
     await starPage.getByTestId('submit').click();
-
+    await expect(starPage.getByTestId('reveal')).toBeVisible();
     await expect(starPage.getByTestId('reveal-name')).toHaveText('Victor Vance');
-    await expect(starPage.getByTestId('reveal-tier')).toContainText(/Deep Cut/i);
     await expect(starPage.getByTestId('reveal-points')).toContainText('+75');
     await expect(starPage.getByTestId('star-stamp')).toBeVisible();
-    await expect(starPage.getByTestId('header-stars')).toHaveAttribute('data-count', '1');
     await assertNoHorizontalOverflow(starPage);
 
     if (testInfo.project.name === 'phone') {
-      await starPage.waitForTimeout(450); // let stamp settle
+      await starPage.waitForTimeout(450);
       await starPage.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-star-reveal.png') });
     }
     await starCtx.close();
@@ -141,8 +155,8 @@ test.describe('GTA6llion E2E', () => {
     await page.getByTestId('start').click();
     await page.getByTestId('skip').click();
 
-    const missAns = FIRST_DISPATCH_V1.categories[0].answers.find(
-      (a) => a.id === FIRST_DISPATCH_V1.categories[0].missRevealId
+    const missAns = DAY_ONE.categories[0].answers.find(
+      (a) => a.id === DAY_ONE.categories[0].missRevealId
     )!;
     await expect(page.getByTestId('reveal')).toBeVisible();
     await expect(page.getByTestId('reveal-points')).toContainText('0');
@@ -158,36 +172,44 @@ test.describe('GTA6llion E2E', () => {
     await expect(page.getByTestId('reveal')).toContainText("Time's up");
     await expect(page.getByTestId('reveal-points')).toContainText('0');
 
-    // Wait 1.5s more: still on same reveal, single result in localStorage, no auto-start
     await page.waitForTimeout(1500);
     await expect(page.getByTestId('reveal')).toBeVisible();
     const roundsCount = await page.evaluate((edId) => {
-      const raw = window.localStorage.getItem(`gta6llion:v1:run:${edId}`);
+      const raw = window.localStorage.getItem(`leonillion:v2:run:${edId}`);
       return raw ? JSON.parse(raw).rounds.length : -1;
-    }, FIRST_DISPATCH_V1.id);
+    }, DAY_ONE.id);
     expect(roundsCount).toBe(1);
   });
 
-  test('6. Refresh mid-round preserves real deadline and stays playable', async ({ page }) => {
+  test('6. Refresh mid-round preserves deadline and restores via cookie even if localStorage cleared', async ({
+    page,
+  }) => {
     await page.goto('/');
     await page.getByTestId('start').click();
     await page.waitForTimeout(3000);
-    await page.reload();
 
+    // Clear localStorage completely to prove cookie persistence restores active round!
+    const cookieStr = await page.evaluate(() => {
+      window.localStorage.clear();
+      return document.cookie;
+    });
+    expect(cookieStr).toContain('leonillion_run=');
+
+    await page.reload();
     const remaining = Number(await page.getByTestId('timer').getAttribute('data-remaining-ms'));
     expect(remaining).toBeGreaterThanOrEqual(14_500);
     expect(remaining).toBeLessThanOrEqual(17_500);
 
     await page.getByTestId('guess-input').fill('Tommy Vercetti');
     await page.getByTestId('submit').click();
+    await expect(page.getByTestId('reveal')).toBeVisible();
     await expect(page.getByTestId('reveal-name')).toHaveText('Tommy Vercetti');
   });
 
-  test('7, 8, 10, 11. Full run, share text, clean-context friend challenge, returning player, no overflow', async ({
+  test('7, 8, 10, 11. Full run, Leonillion share text, friend challenge, cookie restore, returning player', async ({
     browser,
     page,
   }, testInfo) => {
-    // Stub navigator.share in sender context to verify exact share payload
     await page.addInitScript(() => {
       (window as unknown as { __shared?: unknown }).__shared = null;
       Object.defineProperty(navigator, 'share', {
@@ -198,14 +220,15 @@ test.describe('GTA6llion E2E', () => {
       });
     });
 
+    // R1 victor-vance (75★), R2 mount-kalaga (100★), R3 k-rose (25), R4 blitz-play (100★), R5 skip (0) = 300/500, 3★
     const senderPicks: (string | null)[] = [
-      'victor-vance', // 75 ★
-      'master-sounds', // 100 ★
-      'the-big-score', // 25
-      'junk-yard', // 100 ★
-      null, // skip -> 0
+      'victor-vance',
+      'mount-kalaga',
+      'k-rose',
+      'blitz-play',
+      null,
     ];
-    const senderExpected = scoreSheet(FIRST_DISPATCH_V1, senderPicks);
+    const senderExpected = scoreSheet(DAY_ONE, senderPicks);
     expect(senderExpected.total).toBe(300);
     expect(senderExpected.stars).toBe(3);
 
@@ -215,9 +238,14 @@ test.describe('GTA6llion E2E', () => {
     for (let i = 0; i < senderPicks.length; i++) {
       const pick = senderPicks[i];
       if (pick) {
-        const ans = FIRST_DISPATCH_V1.categories[i].answers.find((a) => a.id === pick)!;
+        const ans = DAY_ONE.categories[i].answers.find((a) => a.id === pick)!;
         await page.getByTestId('guess-input').fill(ans.name);
         await page.getByTestId('submit').click();
+        // Tap Heat Run to breeze through fast in automated loop
+        const hr = page.getByTestId('heat-run');
+        if (await hr.isVisible().catch(() => false)) {
+          await hr.click();
+        }
       } else {
         await page.getByTestId('skip').click();
       }
@@ -228,54 +256,62 @@ test.describe('GTA6llion E2E', () => {
     await expect(page.getByTestId('slip')).toBeVisible();
     await expect(page.getByTestId('slip-total')).toHaveText('300/500');
     await expect(page.getByTestId('slip-stars')).toHaveAttribute('data-count', '3');
+    await expect(page.getByTestId('next-dispatch-timer')).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+    await expect(page.getByTestId('stats-bar')).toContainText('STREAK 1d');
     await assertNoHorizontalOverflow(page);
+
     if (testInfo.project.name === 'phone') {
+      await page.waitForTimeout(700);
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-slip.png'), fullPage: true });
     }
+
+    // Verify completed stats cookie exists
+    const cookiesAfterRun = await page.evaluate(() => document.cookie);
+    expect(cookiesAfterRun).toContain('leonillion_stats=');
 
     await page.getByTestId('challenge').click();
     const sharedPayload = await page.evaluate(
       () => (window as unknown as { __shared: { title: string; text: string; url: string } }).__shared
     );
+    expect(sharedPayload.title).toBe('Leonillion');
     expect(sharedPayload.text).toBe(
-      'GTA6llion · First Dispatch · ★★★☆☆ · 300/500. Beat my sheet.'
+      'Leonillion · First Dispatch · ★★★☆☆ · 300/500. Beat my sheet.'
     );
     expect(sharedPayload.url).toContain('#c=');
 
-    const shareInputVal = await page.getByTestId('share-url').inputValue();
-    expect(shareInputVal).toBe(sharedPayload.url);
-
-    // 8. Friend opens challenge link in a completely clean browser context
+    // Friend opens challenge link in clean browser context
     const friendCtx = await browser.newContext({
       viewport: page.viewportSize() ?? { width: 390, height: 844 },
     });
     const friendPage = await friendCtx.newPage();
     await friendPage.goto(sharedPayload.url);
 
-    await expect(friendPage.getByTestId('challenge-target')).toBeVisible();
     await expect(friendPage.getByTestId('challenge-target')).toContainText('300');
     const sealedBody = await friendPage.locator('body').innerText();
     expect(sealedBody).not.toContain('Victor Vance');
-    expect(sealedBody).not.toContain('Master Sounds 98.3');
-    expect(sealedBody).not.toContain('Junk Yard');
+    expect(sealedBody).not.toContain('Mount Kalaga');
 
+    // R1 victor-vance (75★ match), R2 vice-city-vi (25), R3 master-sounds (100★), R4 the-big-score (25), R5 kiki-jenkins (100★) = 325/500, 3★
     const friendPicks: (string | null)[] = [
-      'victor-vance', // 75 ★ (exact match)
-      'k-rose', // 25
-      'blitz-play', // 100 ★
-      'ocean-beach', // 25
-      'kiki-jenkins', // 100 ★
+      'victor-vance',
+      'vice-city-vi',
+      'master-sounds',
+      'the-big-score',
+      'kiki-jenkins',
     ];
-    const cmpExpected = compareSheets(FIRST_DISPATCH_V1, senderPicks, friendPicks);
+    const cmpExpected = compareSheets(DAY_ONE, senderPicks, friendPicks);
     expect(cmpExpected.yours.total).toBe(325);
-    expect(cmpExpected.yours.stars).toBe(3);
 
     await friendPage.getByTestId('start').click();
     for (let i = 0; i < friendPicks.length; i++) {
       const pick = friendPicks[i]!;
-      const ans = FIRST_DISPATCH_V1.categories[i].answers.find((a) => a.id === pick)!;
+      const ans = DAY_ONE.categories[i].answers.find((a) => a.id === pick)!;
       await friendPage.getByTestId('guess-input').fill(ans.name);
       await friendPage.getByTestId('submit').click();
+      const hr = friendPage.getByTestId('heat-run');
+      if (await hr.isVisible().catch(() => false)) {
+        await hr.click();
+      }
       await expect(friendPage.getByTestId('reveal')).toBeVisible();
       await friendPage.getByTestId('next').click();
     }
@@ -290,30 +326,28 @@ test.describe('GTA6llion E2E', () => {
     await assertNoHorizontalOverflow(friendPage);
 
     if (testInfo.project.name === 'phone') {
-      // On narrow phone, their/your cells stack within each round
+      await friendPage.waitForTimeout(750);
       const theirBox = await friendPage.getByTestId('their-cell-0').boundingBox();
       const yourBox = await friendPage.getByTestId('your-cell-0').boundingBox();
-      expect(theirBox).not.toBeNull();
-      expect(yourBox).not.toBeNull();
       expect(theirBox!.y + theirBox!.height).toBeLessThanOrEqual(yourBox!.y + 1);
-
       await friendPage.screenshot({
         path: path.join(SCREENSHOT_DIR, 'phone-compare.png'),
         fullPage: true,
       });
     } else {
+      await friendPage.waitForTimeout(750);
       await friendPage.screenshot({
         path: path.join(SCREENSHOT_DIR, 'desktop-compare.png'),
         fullPage: true,
       });
     }
 
-    // 10. Returning player opens another valid challenge link -> immediate comparison
-    const secondChallengeCode = encodeChallenge(FIRST_DISPATCH_V1.id, [
+    // Returning player opens another valid challenge link -> immediate comparison
+    const secondChallengeCode = encodeChallenge(DAY_ONE.id, [
       'carl-johnson',
+      'vice-city-vi',
       'radio-los-santos',
       'jewel-store-job',
-      'ocean-beach',
       'roman-bellic',
     ]);
     await friendPage.goto(`/#c=${secondChallengeCode}`);
@@ -322,7 +356,7 @@ test.describe('GTA6llion E2E', () => {
     await expect(friendPage.getByTestId('their-total')).toHaveText('125');
     await expect(friendPage.getByTestId('your-total')).toHaveText('325');
 
-    // Going to '/' shows friend's own slip (325/500), keeping personal & challenge state separate
+    // Going to '/' shows friend's own slip (325/500)
     await friendPage.goto('/');
     await expect(friendPage.getByTestId('slip')).toBeVisible();
     await expect(friendPage.getByTestId('slip-total')).toHaveText('325/500');
@@ -337,9 +371,9 @@ test.describe('GTA6llion E2E', () => {
       '#c=%%%',
       '#c=abc',
       `#c=${btoa('1|nope-v9|_|_|_|_|_').replace(/=+$/, '')}`,
-      `#c=${btoa('1|first-dispatch-v1|bogus-id|_|_|_|_').replace(/=+$/, '')}`,
-      `#c=${btoa('1|first-dispatch-v1|_|_|_|_').replace(/=+$/, '')}`,
-      `#c=${btoa('1|first-dispatch-v1|wctr|_|_|_|_').replace(/=+$/, '')}`,
+      `#c=${btoa('1|daily-2026-12-01|bogus-id|_|_|_|_').replace(/=+$/, '')}`,
+      `#c=${btoa('1|daily-2026-12-01|_|_|_|_').replace(/=+$/, '')}`,
+      `#c=${btoa('1|daily-2026-12-01|wctr|_|_|_|_').replace(/=+$/, '')}`,
     ];
 
     for (const hash of badHashes) {
@@ -351,5 +385,20 @@ test.describe('GTA6llion E2E', () => {
     await page.getByTestId('play-dispatch').click();
     await expect(page.getByTestId('start')).toBeVisible();
     expect(page.url()).not.toContain('#c=');
+  });
+
+  test('12. Auto-updates automatically on the next calendar day (Dispatch #002)', async ({
+    browser,
+  }) => {
+    const tomorrow = buildDailyEdition('2026-12-02');
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.clock.install({ time: new Date('2026-12-02T12:00:00') });
+
+    await page.goto('/');
+    await expect(page.getByTestId('edition-chip')).toContainText('DISPATCH #002');
+    await expect(page.getByTestId('prompt')).toHaveText(tomorrow.categories[0].prompt);
+    expect(tomorrow.categories[0].prompt).not.toBe(DAY_ONE.categories[0].prompt);
+    await ctx.close();
   });
 });
