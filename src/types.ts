@@ -1,0 +1,69 @@
+export type Tier = 'familiar' | 'fan-pick' | 'deep-cut' | 'legendary';
+
+export interface Answer {
+  id: string;
+  name: string;
+  aliases: string[];
+  tier: Tier;
+  reveal: string;
+}
+
+export interface OutOfScopeRule {
+  match: string[];
+  message: string;
+}
+
+export interface Category {
+  id: string;
+  label: string;
+  prompt: string;
+  scope: string;
+  sources: string[];
+  missRevealId: string;
+  answers: Answer[];
+  outOfScope?: OutOfScopeRule[];
+}
+
+export interface Edition {
+  id: string;
+  title: string;
+  number: number;
+  /** Local YYYY-MM-DD activation date, or null for the evergreen launch edition. */
+  activeFrom: string | null;
+  frozenAt: string;
+  categories: Category[];
+}
+
+export type RoundOutcome = 'correct' | 'skip' | 'timeout';
+
+export interface RoundResult {
+  outcome: RoundOutcome;
+  answerId: string | null;
+  points: number;
+  star: 0 | 1;
+  remainingMs: number;
+}
+
+export type RunPhase = 'intro' | 'answering' | 'reveal' | 'done';
+
+export interface RunState {
+  v: 1;
+  editionId: string;
+  phase: RunPhase;
+  roundIndex: number;
+  deadline: number | null;
+  frozenRemainingMs: number;
+  lastGuess: string;
+  rounds: RoundResult[];
+}
+
+export interface IncomingChallenge {
+  code: string;
+  editionId: string;
+  answers: (string | null)[];
+  openedAt: number;
+}
+
+export interface Prefs {
+  muted: boolean;
+}
