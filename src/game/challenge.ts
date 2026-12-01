@@ -93,12 +93,10 @@ export function parseChallengeFromHash(hash: string): string | null {
   if (!hash) return null;
   const trimmed = hash.startsWith('#') ? hash.slice(1) : hash;
   if (!trimmed) return null;
-  if (trimmed.startsWith('c=')) {
-    return trimmed.slice(2);
-  }
-  const params = new URLSearchParams(trimmed);
-  if (params.has('c')) {
-    return params.get('c') ?? '';
+  for (const part of trimmed.split('&')) {
+    if (part.startsWith('c=')) {
+      return part.slice(2);
+    }
   }
   return null;
 }

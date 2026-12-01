@@ -12,16 +12,18 @@ import {
   starsFor,
   TIER_POINTS,
 } from '../../src/game/scoring.ts';
-import { decodeChallenge, encodeChallenge } from '../../src/game/challenge.ts';
+import { decodeChallenge, encodeChallenge, parseChallengeFromHash } from '../../src/game/challenge.ts';
 import { validateEditions } from '../../src/game/validate.ts';
 import {
   createInitialRun,
   lockRoundState,
   reconcileRunOnLoad,
   ROUND_MS,
+  skipRoundState,
   startRoundState,
   submitGuessState,
 } from '../../src/game/run.ts';
+import { loadRun, saveRun } from '../../src/game/storage.ts';
 import type { Category, Edition, Tier } from '../../src/types.ts';
 
 describe('normalizeKey', () => {
@@ -176,6 +178,19 @@ describe('challenge codec', () => {
       expect(res.ok).toBe(false);
     }
   });
+
+  it('parses #c= regardless of extra hash parameters in either order', () => {
+    const code = encodeChallenge(FIRST_DISPATCH_V1.id, [
+      'carl-johnson',
+      'k-dst',
+      'the-big-score',
+      'ocean-beach',
+      'roman-bellic',
+    ]);
+    expect(parseChallengeFromHash(`#c=${code}&ref=friend`)).toBe(code);
+    expect(parseChallengeFromHash(`#ref=friend&c=${code}`)).toBe(code);
+    expect(decodeChallenge(parseChallengeFromHash(`#c=${code}&ref=friend`)!, lookup).ok).toBe(true);
+  });
 });
 
 describe('validateEditions', () => {
@@ -242,12 +257,49 @@ describe('round state machine & lockRound', () => {
     }
   });
 
-  it('reconciles expired answering state on load', () => {
+  it('reconciles expired answering state on load and heals already-locked answering state', () => {
     const init = startRoundState(createInitialRun(FIRST_DISPATCH_V1.id), 1000);
     const { state, timedOutOnLoad } = reconcileRunOnLoad(FIRST_DISPATCH_V1, init, 25000);
     expect(timedOutOnLoad).toBe(true);
     expect(state.phase).toBe('reveal');
     expect(state.rounds[0].outcome).toBe('timeout');
+
+    const corrupted = { ...init, rounds: state.rounds };
+    const healed = reconcileRunOnLoad(FIRST_DISPATCH_V1, corrupted, 25000);
+    expect(healed.timedOutOnLoad).toBe(false);
+    expect(healed.state.phase).toBe('reveal');
+  });
+
+  it('treats a skip at or after deadline as a timeout', () => {
+    const init = startRoundState(createInitialRun(FIRST_DISPATCH_V1.id), 1000);
+    const lateSkip = skipRoundState(FIRST_DISPATCH_V1, init, 1000 + ROUND_MS);
+    expect(lateSkip.locked).toBe(true);
+    expect(lateSkip.state.rounds[0].outcome).toBe('timeout');
+  });
+
+  it('falls back to in-memory storage when localStorage.setItem throws', () => {
+    const origWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        getItem: () => null,
+        setItem: () => {
+          throw new Error('QuotaExceededError');
+        },
+      },
+    };
+    try {
+      const run = startRoundState(createInitialRun(FIRST_DISPATCH_V1.id), 1000);
+      saveRun(run);
+      const reloaded = loadRun(FIRST_DISPATCH_V1.id);
+      expect(reloaded?.phase).toBe('answering');
+      expect(reloaded?.deadline).toBe(1000 + ROUND_MS);
+    } finally {
+      if (origWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window?: unknown }).window = origWindow;
+      }
+    }
   });
 });
 

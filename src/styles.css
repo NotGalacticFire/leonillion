@@ -87,9 +87,9 @@ body {
   position: absolute;
   inset: 0;
   background-size: cover;
-  background-position: center 22%;
-  opacity: 0.34;
-  filter: saturate(1.08);
+  background-position: center 26%;
+  opacity: 0.56;
+  filter: saturate(1.12);
 }
 
 .sky-art::after {
@@ -98,22 +98,22 @@ body {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(11, 16, 38, 0.45) 0%,
-    rgba(11, 16, 38, 0.52) 45%,
-    rgba(11, 16, 38, 0.88) 78%,
-    rgba(11, 16, 38, 0.96) 100%
+    rgba(11, 16, 38, 0.34) 0%,
+    rgba(11, 16, 38, 0.36) 44%,
+    rgba(11, 16, 38, 0.78) 74%,
+    rgba(11, 16, 38, 0.94) 100%
   );
 }
 
 .sky-sun {
   position: absolute;
   left: 50%;
-  bottom: 10%;
-  width: min(320px, 76vw);
-  height: min(320px, 76vw);
+  bottom: 8%;
+  width: min(290px, 72vw);
+  height: min(290px, 72vw);
   transform: translateX(-50%);
   border-radius: 50%;
-  opacity: 0.22;
+  opacity: 0.16;
   background: var(--vi-gradient);
   -webkit-mask-image: repeating-linear-gradient(
     180deg,
@@ -232,14 +232,22 @@ body {
 
 .wordmark-six {
   display: inline-block;
-  font-size: 1.16em;
-  background: var(--vi-gradient);
+  font-size: 1.2em;
+  line-height: 0.95;
+  background: linear-gradient(
+    180deg,
+    #8aa2ff 0%,
+    #cc6cff 24%,
+    #ff59a9 52%,
+    #ff8b66 78%,
+    #ffc259 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  -webkit-text-stroke: 1.5px rgba(11, 16, 38, 0.85);
-  filter: drop-shadow(0 2px 8px rgba(247, 102, 133, 0.45));
-  padding: 0 1px;
+  filter: drop-shadow(0 1px 0 rgba(11, 16, 38, 0.95))
+    drop-shadow(0 0 10px rgba(247, 102, 133, 0.55));
+  padding: 0 2px;
 }
 
 .edition-chip {
@@ -1069,6 +1077,17 @@ body {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
+}
+
+.slip-actions .btn-primary {
+  font-size: 1.06rem;
+  padding: 12px 14px;
+  white-space: nowrap;
+}
+
+.slip-actions .btn-secondary {
+  padding: 12px 14px;
+  white-space: nowrap;
 }
 
 .share-url-box {

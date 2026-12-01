@@ -50,13 +50,27 @@ test.describe('GTA6llion E2E', () => {
     }
   });
 
-  test('2. Start focuses input synchronously and countdown decreases', async ({ page }) => {
+  test('2. Start focuses input synchronously, stays above phone keyboard, and countdown decreases', async ({
+    page,
+  }, testInfo) => {
     await page.goto('/');
     await page.getByTestId('start').click();
 
     const input = page.getByTestId('guess-input');
+    const submit = page.getByTestId('submit');
     await expect(input).toBeVisible();
     await expect(input).toBeFocused();
+
+    if (testInfo.project.name === 'phone') {
+      const inputBox = await input.boundingBox();
+      const submitBox = await submit.boundingBox();
+      expect(inputBox).not.toBeNull();
+      expect(submitBox).not.toBeNull();
+      // Keep input and submit comfortably within the top 400px so mobile keyboards don't cover them
+      expect(inputBox!.y + inputBox!.height).toBeLessThanOrEqual(400);
+      expect(submitBox!.y + submitBox!.height).toBeLessThanOrEqual(400);
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-round.png') });
+    }
 
     const t1 = Number(await page.getByTestId('timer').getAttribute('data-remaining-ms'));
     await page.waitForTimeout(1100);
@@ -215,6 +229,9 @@ test.describe('GTA6llion E2E', () => {
     await expect(page.getByTestId('slip-total')).toHaveText('300/500');
     await expect(page.getByTestId('slip-stars')).toHaveAttribute('data-count', '3');
     await assertNoHorizontalOverflow(page);
+    if (testInfo.project.name === 'phone') {
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-slip.png'), fullPage: true });
+    }
 
     await page.getByTestId('challenge').click();
     const sharedPayload = await page.evaluate(

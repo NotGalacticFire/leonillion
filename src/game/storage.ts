@@ -10,7 +10,8 @@ const memoryStore = new Map<string, string>();
 function readRaw(key: string): string | null {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage.getItem(key);
+      const stored = window.localStorage.getItem(key);
+      if (stored !== null) return stored;
     }
   } catch {
     // Fall back to in-memory storage when localStorage is unavailable or blocked.
@@ -19,15 +20,14 @@ function readRaw(key: string): string | null {
 }
 
 function writeRaw(key: string, value: string): void {
+  memoryStore.set(key, value);
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(key, value);
-      return;
     }
   } catch {
-    // Fall back to in-memory storage.
+    // Keep the in-memory copy when localStorage throws (e.g. quota or private mode).
   }
-  memoryStore.set(key, value);
 }
 
 export function loadRun(editionId: string): RunState | null {

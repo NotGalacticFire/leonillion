@@ -172,6 +172,9 @@ export function skipRoundState(
   state: RunState,
   now = Date.now()
 ): { state: RunState; locked: boolean } {
+  if (state.phase === 'answering' && state.deadline !== null && now >= state.deadline) {
+    return lockRoundState(edition, state, 'timeout', null, now, state.roundIndex);
+  }
   return lockRoundState(edition, state, 'skip', null, now, state.roundIndex);
 }
 
@@ -209,8 +212,14 @@ export function reconcileRunOnLoad(
   now = Date.now()
 ): { state: RunState; timedOutOnLoad: boolean } {
   if (state.phase === 'answering') {
+    if (state.rounds.length > state.roundIndex) {
+      return {
+        state: { ...state, phase: 'reveal', deadline: null },
+        timedOutOnLoad: false,
+      };
+    }
     if (state.deadline === null || now >= state.deadline) {
-      const { state: locked } = lockRoundState(
+      const { state: lockedState, locked } = lockRoundState(
         edition,
         state,
         'timeout',
@@ -218,7 +227,7 @@ export function reconcileRunOnLoad(
         now,
         state.roundIndex
       );
-      return { state: locked, timedOutOnLoad: true };
+      return { state: lockedState, timedOutOnLoad: locked };
     }
   }
   return { state, timedOutOnLoad: false };

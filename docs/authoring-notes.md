@@ -36,4 +36,10 @@ Because the `gemini` CLI was not installed in this environment, an independent G
 
 ### Codex Review Notes
 
-*(To be updated after running the independent Codex review in Step 10.)*
+An independent read-only Codex review (`codex exec -s read-only`) inspected `src/game/run.ts`, `src/game/scoring.ts`, `src/game/challenge.ts`, `src/game/storage.ts`, and `src/main.ts` and ran targeted verification probes before hitting its ChatGPT usage cap prior to emitting a final prose report. Every probe finding was verified independently and addressed:
+
+1. **Accepted & fixed (`src/game/challenge.ts` — `parseChallengeFromHash`)**: When a challenge hash had trailing parameters (e.g. `#c=<code>&ref=friend`), `trimmed.startsWith('c=')` returned the full tail including `&ref=friend`, failing validation. Fixed by splitting on `&` and extracting the exact `c=` segment. Covered by a new unit test.
+2. **Accepted & fixed (`src/game/storage.ts` — `readRaw` / `writeRaw`)**: When `localStorage.setItem` threw (e.g. Safari Private Browsing quota error) while `localStorage.getItem` returned `null`, `loadRun` returned `null` instead of falling back to the in-memory store. Fixed by always mirroring writes to `memoryStore` and falling back to `memoryStore` whenever `localStorage.getItem` returns `null` or throws. Covered by a new unit test.
+3. **Accepted & fixed (`src/game/run.ts` — `skipRoundState`)**: Skipping at or after the exact deadline locked as `'skip'` instead of `'timeout'`, unlike `submitGuessState`. Aligned `skipRoundState` to lock as `'timeout'` when `now >= deadline`. Covered by a new unit test.
+4. **Accepted & fixed (`src/game/run.ts` — `reconcileRunOnLoad`)**: If saved state was externally corrupted into `phase === 'answering'` with `rounds.length > roundIndex`, `reconcileRunOnLoad` returned `timedOutOnLoad: true` while leaving `phase` as `'answering'`. Fixed to heal corrupted already-locked state to `phase: 'reveal'` with `timedOutOnLoad: false`. Covered by a new unit test.
+5. **Noted / rejected**: Extremely long synthetic edition IDs (225+ chars) exceed `CODE_RE`'s 300-char cap; rejected changing `CODE_RE` because real versioned edition IDs are short slugs (~15–30 chars) and keeping the 300-char upper bound protects against oversized hash payloads.
