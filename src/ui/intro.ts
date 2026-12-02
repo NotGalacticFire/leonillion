@@ -1,9 +1,10 @@
-import type { Edition, PlayerStats } from '../types.ts';
+import type { AppMode, Edition, PlayerStats } from '../types.ts';
 import {
   escapeHtml,
   formatEditionNumber,
   renderEraBadge,
   renderFooter,
+  renderModeBar,
   renderMuteButton,
   renderStarRow,
   renderStatsBar,
@@ -12,15 +13,17 @@ import {
 
 export function renderIntroScreen(
   edition: Edition,
+  activeMode: AppMode,
+  infiniteUnlocked: boolean,
   muted: boolean,
   stats: PlayerStats,
   dailyNotice = ''
 ): string {
   const firstCat = edition.categories[0];
-  const viCat = edition.categories.find((c) => c.era === 'gta6');
-  const lineupHint = viCat
-    ? `Includes GTA VI spotlight: ${viCat.label}`
-    : 'Five prompts across GTA history';
+  const isViOnly = activeMode === 'gta6';
+  const lineupHint = isViOnly
+    ? '100% GTA VI · All five prompts set in Leonida'
+    : 'All GTA games + 1 GTA VI spotlight · Auto-updates daily';
 
   return `<div class="shell shell-intro">
     <header class="top-bar">
@@ -31,11 +34,13 @@ export function renderIntroScreen(
       ${renderMuteButton(muted)}
     </header>
 
+    ${renderModeBar(activeMode, infiniteUnlocked)}
+
     ${dailyNotice ? `<div class="daily-toast" role="status">${escapeHtml(dailyNotice)}</div>` : ''}
     ${renderStatsBar(stats)}
 
     <main class="main-stage">
-      <section class="dispatch-slip slip-intro slip-enter" aria-label="First prompt preview">
+      <section class="dispatch-slip slip-intro slip-enter${isViOnly ? ' is-gta6-round' : ''}" aria-label="First prompt preview">
         <div class="slip-glare" aria-hidden="true"></div>
         <div class="slip-edge" aria-hidden="true"></div>
         <div class="slip-meta-row">
@@ -51,7 +56,7 @@ export function renderIntroScreen(
         <div class="intro-stars-wrap">
           ${renderStarRow(0, { testId: 'header-stars', size: 'lg' })}
           <p class="scoring-line" data-testid="scoring-line">Rarer answers score more. Deep cuts earn a ★.</p>
-          <p class="intro-vi-note">${escapeHtml(lineupHint)} · New dispatch daily</p>
+          <p class="intro-vi-note">${escapeHtml(lineupHint)}</p>
         </div>
         <button type="button" class="btn btn-primary btn-start" data-testid="start" data-action="start">
           Start · 20s

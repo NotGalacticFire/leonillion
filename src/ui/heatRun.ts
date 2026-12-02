@@ -1,4 +1,4 @@
-import type { Answer, Edition, RunState, Tier } from '../types.ts';
+import type { Answer, Tier } from '../types.ts';
 import { TIER_POINTS } from '../game/scoring.ts';
 import {
   escapeHtml,
@@ -71,8 +71,8 @@ export function getHeatRunDurationMs(tier: Tier): number {
 }
 
 export interface HeatRunRenderOpts {
-  edition: Edition;
-  run: RunState;
+  roundPillText: string;
+  categoryEra: 'gta6' | 'series';
   answer: Answer;
   prevTotal: number;
   prevStars: number;
@@ -80,8 +80,7 @@ export interface HeatRunRenderOpts {
 }
 
 export function renderHeatRunScreen(opts: HeatRunRenderOpts): string {
-  const { edition, run, answer, prevTotal, prevStars, muted } = opts;
-  const cat = edition.categories[run.roundIndex];
+  const { roundPillText, categoryEra, answer, prevTotal, prevStars, muted } = opts;
 
   const zonesHtml = HEAT_ZONES.map(
     (z, i) => `<div class="heat-zone heat-zone-${z.tier}" data-heat-zone="${i}">
@@ -100,7 +99,7 @@ export function renderHeatRunScreen(opts: HeatRunRenderOpts): string {
   return `<div class="shell shell-heat">
     <header class="top-bar top-bar-compact">
       <div class="round-progress">
-        <span class="round-pill">${run.roundIndex + 1}/${edition.categories.length}</span>
+        <span class="round-pill">${escapeHtml(roundPillText)}</span>
         ${renderStarRow(prevStars, { testId: 'header-stars', size: 'sm' })}
       </div>
       <div class="top-bar-right">
@@ -124,7 +123,7 @@ export function renderHeatRunScreen(opts: HeatRunRenderOpts): string {
 
         <div class="heat-head-row">
           <span class="heat-kicker">LEONIDA HEAT RADAR</span>
-          ${renderEraBadge(cat.era)}
+          ${renderEraBadge(categoryEra)}
         </div>
 
         <div class="leonida-plate">

@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "leonillion",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // Local dev keeps requests on localhost (see --local-upstream in package.json scripts)
+  // instead of pretending to be the production domain.
+  "dev": { "upstream_protocol": "http" },
+
+  // The built game (npm run build -> dist/) is served as static assets for free.
+  // Only /api/* requests run the Worker code.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "leonillion",
+      // Replace with the id printed by: npx wrangler d1 create leonillion
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "vars": {
+    "APP_ORIGIN": "https://leonillion.com",
+    "EMAIL_FROM": "Leonillion <login@leonillion.com>"
+  },
+  // Secrets (set once with `npx wrangler secret put NAME`, never committed):
+  //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY,
+  //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
+
+  "routes": [
+    { "pattern": "leonillion.com", "custom_domain": true },
+    { "pattern": "www.leonillion.com", "custom_domain": true }
+  ]
+}

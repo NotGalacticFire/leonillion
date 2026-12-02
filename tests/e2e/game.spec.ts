@@ -4,9 +4,10 @@ import { expect, test } from '@playwright/test';
 import { buildDailyEdition, LAUNCH_DATE } from '../../src/data/editions/index.ts';
 import { compareSheets, scoreSheet } from '../../src/game/scoring.ts';
 import { encodeChallenge } from '../../src/game/challenge.ts';
+import { VI_CATEGORIES } from '../../src/data/categories/gta6.ts';
+import { ALL_CATEGORIES } from '../../src/data/editions/index.ts';
 
-const SCREENSHOT_DIR =
-  '/Users/ravikamdar/.gemini/antigravity/brain/f4910597-d848-4670-a0c7-7764a19cd591/screens';
+const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR || path.resolve('test-results/screens');
 
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
@@ -400,5 +401,142 @@ test.describe('Leonillion E2E', () => {
     await expect(page.getByTestId('prompt')).toHaveText(tomorrow.categories[0].prompt);
     expect(tomorrow.categories[0].prompt).not.toBe(DAY_ONE.categories[0].prompt);
     await ctx.close();
+  });
+  test('13. GTA VI Only daily mode serves Leonida-only prompts', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('mode-gta6').click();
+    await expect(page.getByTestId('mode-gta6')).toHaveAttribute('aria-pressed', 'true');
+    const prompt = ((await page.getByTestId('prompt').textContent()) ?? '').trim();
+    const cat = VI_CATEGORIES.find((c) => c.prompt === prompt);
+    expect(cat, `prompt "${prompt}" should be a GTA VI category`).toBeTruthy();
+    await assertNoHorizontalOverflow(page);
+    await page.getByTestId('mode-all-gta').click();
+    await expect(page.getByTestId('prompt')).toHaveText(DAY_ONE.categories[0].prompt);
+  });
+
+  test('14. Infinite: sign in by email, buy, play both pools, unlock + stats follow the account', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const email = `buyer-${testInfo.project.name}-${Date.now()}@example.com`;
+
+    await page.goto('/');
+    await expect(page.getByTestId('open-account')).toBeVisible();
+    await page.getByTestId('mode-infinite').click();
+    await expect(page.getByTestId('infinite-paywall')).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+    if (testInfo.project.name === 'phone') {
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-paywall.png'), fullPage: true, animations: 'disabled' });
+    }
+
+    // Signed out: the paywall asks you to sign in first.
+    await expect(page.getByTestId('buy-infinite')).toHaveCount(0);
+    await page.getByTestId('signin-to-buy').click();
+    await expect(page.getByTestId('account-modal')).toBeVisible();
+    if (testInfo.project.name === 'phone') {
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-signin.png'), animations: 'disabled' });
+    }
+    await page.getByTestId('login-email').fill('not-an-email');
+    await page.getByTestId('send-login-link').click();
+    await expect(page.getByTestId('account-error')).toContainText('valid email');
+    await page.getByTestId('login-email').fill(email);
+    await page.getByTestId('send-login-link').click();
+    await expect(page.getByTestId('email-sent')).toContainText(email);
+
+    // Open the emailed link (in dev the link is shown instead of emailed).
+    await page.getByTestId('dev-login-link').click();
+    await expect(page.getByTestId('account-email')).toHaveText(email);
+    await expect(page.getByTestId('account-modal')).toHaveCount(0);
+    expect(page.url()).not.toContain('login=');
+
+    // Buy: goes through checkout and comes back unlocked.
+    await page.getByTestId('buy-infinite').click();
+    await page.waitForURL((u) => !u.search.includes('checkout'));
+    await expect(page.getByTestId('infinite-paywall')).toHaveCount(0);
+    await expect(page.getByTestId('inf-filter-gta6')).toHaveAttribute('aria-pressed', 'true');
+
+    const playOneRound = async (pool: typeof VI_CATEGORIES) => {
+      const prompt = ((await page.getByTestId('prompt').textContent()) ?? '').trim();
+      const cat = pool.find((c) => c.prompt === prompt);
+      expect(cat, `prompt "${prompt}" should belong to the selected pool`).toBeTruthy();
+      await page.getByTestId('guess-input').fill(cat!.answers[0].name);
+      await page.getByTestId('submit').click();
+      await expect(page.getByTestId('reveal')).toBeVisible();
+    };
+
+    await page.getByTestId('start').click();
+    await expect(page.getByTestId('guess-input')).toBeFocused();
+    await playOneRound(VI_CATEGORIES);
+    await page.getByTestId('next').click();
+    await playOneRound(VI_CATEGORIES);
+    await expect(page.getByTestId('inf-streak')).toContainText('🔥 2');
+    if (testInfo.project.name === 'phone') {
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-infinite-reveal.png'), animations: 'disabled' });
+    }
+    await page.getByTestId('infinite-cashout').click();
+    await expect(page.getByTestId('infinite-slip')).toContainText('STREAK 2');
+    const bestPoints = Number(
+      (await page.getByTestId('infinite-total').getAttribute('data-target-total')) ?? '0'
+    );
+    expect(bestPoints).toBeGreaterThan(0);
+    await assertNoHorizontalOverflow(page);
+
+    await page.getByTestId('inf-filter-all').click();
+    await page.getByTestId('start').click();
+    await playOneRound(ALL_CATEGORIES);
+    await page.getByTestId('next').click();
+    await page.getByTestId('skip').click();
+    await expect(page.getByTestId('infinite-slip')).toContainText('STREAK BROKEN');
+
+    // Survives a reload.
+    await page.reload();
+    await page.getByTestId('mode-infinite').click();
+    await expect(page.getByTestId('infinite-paywall')).toHaveCount(0);
+
+    // A second device: same account => already unlocked, best score synced.
+    const other = await browser.newContext();
+    const page2 = await other.newPage();
+    await page2.goto('/');
+    await page2.getByTestId('open-account').click();
+    await page2.getByTestId('login-email').fill(email.toUpperCase());
+    await page2.getByTestId('send-login-link').click();
+    await page2.getByTestId('dev-login-link').click();
+    await expect(page2.getByTestId('account-email')).toHaveText(email);
+    await page2.getByTestId('mode-infinite').click();
+    await expect(page2.getByTestId('infinite-paywall')).toHaveCount(0);
+    await expect(page2.getByTestId('inf-best-bar')).toContainText(`BEST PTS ${bestPoints}`);
+
+    // Signing out locks Infinite again on that device.
+    await page2.getByTestId('open-account').click();
+    await expect(page2.getByTestId('account-infinite-status')).toHaveText('Unlocked ✓');
+    await page2.getByTestId('sign-out').click();
+    await expect(page2.getByTestId('infinite-paywall')).toBeVisible();
+    await expect(page2.getByTestId('signin-to-buy')).toBeVisible();
+    await other.close();
+  });
+
+  test('15. Infinite cannot be unlocked from the browser alone', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+      const pass = JSON.stringify({ unlocked: true, unlockedAt: Date.now(), restoreCode: 'LEONIDA-5STAR-PASS' });
+      localStorage.setItem('leonillion:v2:infinite', pass);
+      document.cookie = `leonillion_infinite=${encodeURIComponent(pass)}; path=/`;
+    });
+    await page.goto('/#unlock=LEONIDA-5STAR-PASS');
+    await page.reload();
+    await page.getByTestId('mode-infinite').click();
+    await expect(page.getByTestId('infinite-paywall')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('leonillion:v2:infinite'))).toBeNull();
+
+    // A used or bogus sign-in link shows an error instead of signing in.
+    await page.goto('/#login=bogus-token&next=infinite');
+    await expect(page.getByTestId('account-error')).toContainText('expired');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('account-modal')).toHaveCount(0);
+    await expect(page.getByTestId('signin-to-buy')).toBeVisible();
+
+    // Cancelling checkout says so and doesn't unlock.
+    await page.goto('/?checkout=cancel');
+    await expect(page.getByTestId('paywall-error')).toContainText('not charged');
   });
 });

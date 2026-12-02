@@ -1,5 +1,7 @@
-import type { CategoryEra, Edition, PlayerStats, Tier } from '../types.ts';
+import type { AppMode, CategoryEra, Edition, PlayerStats, Tier } from '../types.ts';
+import { INFINITE_PRICE_LABEL } from '../config/monetization.ts';
 import { MAX_STARS, TIER_LABEL, TIER_POINTS } from '../game/scoring.ts';
+import { getAccount } from '../account/client.ts';
 
 export function escapeHtml(str: string): string {
   return str
@@ -43,6 +45,70 @@ export function renderEraBadge(era: CategoryEra): string {
     return `<span class="era-badge era-gta6" data-testid="era-badge">GTA VI · LEONIDA</span>`;
   }
   return `<span class="era-badge era-series" data-testid="era-badge">ALL GTA</span>`;
+}
+
+export function renderModeBar(activeMode: AppMode, infiniteUnlocked: boolean): string {
+  const infTag = infiniteUnlocked
+    ? `<span class="mode-tag is-unlocked">VIP</span>`
+    : `<span class="mode-tag is-locked">${escapeHtml(INFINITE_PRICE_LABEL)}</span>`;
+
+  return `<nav class="mode-bar" aria-label="Game modes">
+    <button
+      type="button"
+      class="mode-tab${activeMode === 'all' ? ' is-active' : ''}"
+      data-testid="mode-all-gta"
+      data-action="select-mode"
+      data-mode="all"
+      aria-pressed="${activeMode === 'all'}"
+    >
+      All GTA
+    </button>
+    <button
+      type="button"
+      class="mode-tab mode-tab-vi${activeMode === 'gta6' ? ' is-active' : ''}"
+      data-testid="mode-gta6"
+      data-action="select-mode"
+      data-mode="gta6"
+      aria-pressed="${activeMode === 'gta6'}"
+    >
+      GTA VI Only
+    </button>
+    <button
+      type="button"
+      class="mode-tab mode-tab-inf${activeMode === 'infinite' ? ' is-active' : ''}"
+      data-testid="mode-infinite"
+      data-action="select-mode"
+      data-mode="infinite"
+      aria-pressed="${activeMode === 'infinite'}"
+    >
+      <span>Infinite ∞</span>
+      ${infTag}
+    </button>
+  </nav>
+  ${renderAccountStrip()}`;
+}
+
+/** One-line account status under the mode bar: sign-in prompt or who is signed in. */
+export function renderAccountStrip(): string {
+  const account = getAccount();
+  if (account.status === 'loading') {
+    return `<div class="account-strip is-loading" data-testid="account-strip" aria-hidden="true">&nbsp;</div>`;
+  }
+  if (account.status === 'offline') {
+    return `<div class="account-strip" data-testid="account-strip">
+      <span class="account-strip-text">Offline · stats save on this device</span>
+    </div>`;
+  }
+  if (!account.user) {
+    return `<div class="account-strip" data-testid="account-strip">
+      <span class="account-strip-text">Save stats &amp; purchases across devices</span>
+      <button type="button" class="account-strip-btn" data-testid="open-account" data-action="open-account">Sign in</button>
+    </div>`;
+  }
+  return `<div class="account-strip is-signed-in" data-testid="account-strip">
+    <span class="account-strip-text"><span class="account-dot" aria-hidden="true"></span><span class="account-email" data-testid="account-email">${escapeHtml(account.user.email)}</span> · synced</span>
+    <button type="button" class="account-strip-btn" data-testid="open-account" data-action="open-account">Account</button>
+  </div>`;
 }
 
 export function renderMuteButton(muted: boolean): string {

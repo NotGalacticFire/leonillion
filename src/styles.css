@@ -2148,3 +2148,491 @@ body {
     transform: none;
   }
 }
+
+
+/* ============================================================
+   Mode Switcher Bar (All GTA · GTA VI Only · Infinite $5)
+   ============================================================ */
+.mode-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(11, 16, 38, 0.82);
+  border: 1px solid rgba(255, 243, 223, 0.2);
+}
+
+.mode-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 243, 223, 0.78);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 160ms ease, color 160ms ease, transform 140ms ease;
+}
+
+.mode-tab:hover {
+  color: var(--cream-paper);
+  background: rgba(255, 243, 223, 0.08);
+}
+
+.mode-tab.is-active {
+  background: var(--cream-paper);
+  color: var(--ink);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+.mode-tab-vi.is-active {
+  background: linear-gradient(90deg, #4c5fca 0%, #9b35a8 52%, #e64d75 100%);
+  color: #fffaf2;
+}
+
+.mode-tab-inf.is-active {
+  background: linear-gradient(135deg, #ffb547 0%, #ff885f 100%);
+  color: #1b1530;
+}
+
+.mode-tag {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+
+.mode-tag.is-locked {
+  background: rgba(255, 181, 71, 0.25);
+  color: #ffd38c;
+  border: 1px solid rgba(255, 181, 71, 0.5);
+}
+
+.mode-tab-inf.is-active .mode-tag.is-locked,
+.mode-tab-inf.is-active .mode-tag.is-unlocked {
+  background: rgba(27, 21, 48, 0.18);
+  color: #1b1530;
+  border-color: transparent;
+}
+
+.mode-tag.is-unlocked {
+  background: rgba(92, 225, 230, 0.2);
+  color: #9be8ec;
+}
+
+/* ============================================================
+   $5 Infinite Mode Paywall & Infinite Gameplay UI
+   ============================================================ */
+.slip-paywall {
+  padding-top: 0;
+}
+
+.paywall-price-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--star-amber);
+  color: #1b1530;
+  letter-spacing: 0.05em;
+}
+
+.paywall-heading {
+  font-size: clamp(30px, 8.6vw, 42px);
+  margin-bottom: 8px;
+}
+
+.paywall-perks {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.paywall-perks li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: start;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(27, 21, 48, 0.05);
+  border: 1px solid rgba(27, 21, 48, 0.1);
+}
+
+.perk-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #4b2170, #b32f76);
+  color: #fffaf2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.paywall-perks strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.paywall-perks span:not(.perk-icon) {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+
+
+
+
+
+
+
+
+.restore-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+
+.inf-filter-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.inf-filter-btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 243, 223, 0.24);
+  background: rgba(18, 24, 58, 0.75);
+  color: rgba(255, 243, 223, 0.82);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inf-filter-btn.is-active {
+  background: linear-gradient(90deg, #4c5fca 0%, #b52c7e 100%);
+  border-color: rgba(255, 181, 71, 0.65);
+  color: #fffaf2;
+}
+
+.inf-streak-pill {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #ffd38c;
+  white-space: nowrap;
+}
+
+.inf-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.inf-stat-chip {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(27, 21, 48, 0.08);
+  color: var(--ink);
+}
+
+.inf-missed-box {
+  margin: 12px 0;
+}
+
+.inf-missed-name {
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.inf-records-line {
+  margin: 12px 0 14px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+.inf-records-line strong {
+  color: var(--ink);
+}
+
+
+
+
+.inf-upsell-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 15px;
+  border-radius: var(--radius-card);
+  border: 1.5px solid rgba(255, 181, 71, 0.52);
+  background: linear-gradient(90deg, rgba(43, 56, 143, 0.9) 0%, rgba(159, 37, 118, 0.9) 100%);
+  color: #fffaf2;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(4, 7, 22, 0.45);
+}
+
+/* ============================================================
+   Accounts: status strip, sign-in panel, paywall notes
+   ============================================================ */
+.account-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  margin-top: 6px;
+  padding: 0 4px 0 10px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: rgba(255, 243, 223, 0.72);
+}
+
+.account-strip.is-loading {
+  visibility: hidden;
+}
+
+.account-strip-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.account-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--cream-paper);
+}
+
+.account-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--aqua-neon);
+  box-shadow: 0 0 6px rgba(92, 225, 230, 0.8);
+}
+
+.account-strip-btn {
+  flex: none;
+  min-height: 28px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 181, 71, 0.6);
+  background: rgba(255, 181, 71, 0.14);
+  color: #ffd38c;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-strip-btn:hover {
+  background: rgba(255, 181, 71, 0.26);
+}
+
+.paywall-note {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.account-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(56px, env(safe-area-inset-top)) 14px 24px;
+  background: rgba(6, 8, 22, 0.72);
+  backdrop-filter: blur(3px);
+  overflow-y: auto;
+}
+
+.account-modal {
+  width: 100%;
+  max-width: 420px;
+  padding-top: 0;
+}
+
+.account-modal .slip-vi-band {
+  align-items: center;
+}
+
+.account-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 250, 242, 0.18);
+  color: #fffaf2;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.account-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.account-copy {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.account-label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border-radius: var(--radius-btn);
+  border: 1.5px solid rgba(27, 21, 48, 0.22);
+  background: #ffffff;
+  color: #1f1f1f;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-google:hover {
+  border-color: rgba(27, 21, 48, 0.45);
+}
+
+.google-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.account-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
+
+.account-or::before,
+.account-or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed rgba(27, 21, 48, 0.25);
+}
+
+.account-email-form .guess-input {
+  min-height: 46px;
+  font-size: 16px; /* prevents iOS zoom-on-focus */
+}
+
+.account-sent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: rgba(92, 225, 230, 0.12);
+  border: 1px solid rgba(40, 150, 160, 0.35);
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.account-sent .btn-text-link {
+  align-self: flex-start;
+}
+
+.dev-link {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: #8c1e67;
+}
+
+.account-profile-email {
+  display: block;
+  font-size: 1rem;
+  word-break: break-all;
+  color: var(--ink);
+}
+
+.account-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.account-facts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(27, 21, 48, 0.05);
+  border: 1px solid rgba(27, 21, 48, 0.1);
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.account-facts strong {
+  color: var(--ink);
+}
+

@@ -1,0 +1,114 @@
+import {
+  type SyncedStats,
+  emptyDailyStats,
+  emptyInfiniteStats,
+  mergeSyncedStats,
+  sanitizeDailyStats,
+  sanitizeInfiniteStats,
+} from '../src/game/statsMerge.ts';
+import {
+  devLogin,
+  emailEnabled,
+  finishGoogle,
+  getSessionUser,
+  googleEnabled,
+  logout,
+  redeemEmailLink,
+  requestEmailLink,
+  requireUser,
+  startGoogle,
+} from './auth.ts';
+import { type Env, HttpError, assertSameOrigin, isDevRequest, json, nowSec, readJson } from './lib.ts';
+import { confirmCheckout, createCheckout, devFakeCheckout, hasInfinite, stripeWebhook } from './stripe.ts';
+
+async function loadStats(env: Env, userId: string): Promise<SyncedStats> {
+  const row = await env.DB.prepare('SELECT daily_json, infinite_json FROM user_stats WHERE user_id = ?')
+    .bind(userId)
+    .first<{ daily_json: string; infinite_json: string }>();
+  if (!row) return { daily: emptyDailyStats(), infinite: emptyInfiniteStats() };
+  return {
+    daily: sanitizeDailyStats(JSON.parse(row.daily_json)),
+    infinite: sanitizeInfiniteStats(JSON.parse(row.infinite_json)),
+  };
+}
+
+async function syncStats(env: Env, req: Request, userId: string): Promise<Response> {
+  const body = await readJson<{ daily?: unknown; infinite?: unknown }>(req);
+  const incoming: SyncedStats = {
+    daily: sanitizeDailyStats(body.daily),
+    infinite: sanitizeInfiniteStats(body.infinite),
+  };
+  const merged = mergeSyncedStats(await loadStats(env, userId), incoming);
+  await env.DB.prepare(
+    `INSERT INTO user_stats (user_id, daily_json, infinite_json, updated_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET daily_json = excluded.daily_json,
+       infinite_json = excluded.infinite_json, updated_at = excluded.updated_at`
+  )
+    .bind(userId, JSON.stringify(merged.daily), JSON.stringify(merged.infinite), nowSec())
+    .run();
+  return json({ stats: merged });
+}
+
+async function me(env: Env, req: Request): Promise<Response> {
+  const user = await getSessionUser(env, req);
+  return json({
+    user: user ? { email: user.email, name: user.name } : null,
+    infiniteUnlocked: user ? await hasInfinite(env, user.id) : false,
+    stats: user ? await loadStats(env, user.id) : null,
+    providers: { google: googleEnabled(env), email: emailEnabled(env, req) },
+    dev: isDevRequest(env, req),
+  });
+}
+
+async function handleApi(env: Env, req: Request, path: string): Promise<Response> {
+  const method = req.method;
+  // Every POST except Stripe's server-to-server webhook must come from our own pages.
+  if (method === 'POST' && path !== '/api/stripe/webhook') assertSameOrigin(env, req);
+
+  if (method === 'GET' && path === '/api/me') return me(env, req);
+
+  if (method === 'GET' && path === '/api/auth/google') return startGoogle(env, req);
+  if (method === 'GET' && path === '/api/auth/google/callback') return finishGoogle(env, req);
+  if (method === 'POST' && path === '/api/auth/email') return requestEmailLink(env, req);
+  if (method === 'POST' && path === '/api/auth/email/redeem') return redeemEmailLink(env, req);
+  if (method === 'POST' && path === '/api/auth/logout') return logout(env, req);
+
+  if (method === 'POST' && path === '/api/stats') {
+    return syncStats(env, req, (await requireUser(env, req)).id);
+  }
+
+  if (method === 'POST' && path === '/api/checkout') {
+    return createCheckout(env, req, await requireUser(env, req));
+  }
+  if (method === 'POST' && path === '/api/checkout/confirm') {
+    return confirmCheckout(env, req, await requireUser(env, req));
+  }
+  if (method === 'POST' && path === '/api/stripe/webhook') return stripeWebhook(env, req);
+
+  if (method === 'POST' && path === '/api/dev/login') return devLogin(env, req);
+  if (method === 'GET' && path === '/api/dev/fake-checkout') {
+    return devFakeCheckout(env, req, await requireUser(env, req));
+  }
+
+  throw new HttpError(404, 'Not found');
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith('/api/')) {
+      // Static game files are normally served before the Worker even runs
+      // (see run_worker_first in wrangler.jsonc); this is just a fallback.
+      return env.ASSETS.fetch(req);
+    }
+    try {
+      return await handleApi(env, req, url.pathname);
+    } catch (err) {
+      if (err instanceof HttpError) {
+        return json({ error: err.message }, { status: err.status });
+      }
+      console.error('Unhandled API error', err);
+      return json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+    }
+  },
+} satisfies ExportedHandler<Env>;

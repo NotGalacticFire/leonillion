@@ -5,6 +5,8 @@ import { FIRST_DISPATCH_V1 } from './first-dispatch-v1.ts';
 
 export const LAUNCH_DATE = '2026-12-01';
 
+export type DailyTrack = 'all' | 'gta6';
+
 /** Optional hand-authored date overrides (matched by activeFrom === YYYY-MM-DD). */
 export const CUSTOM_EDITIONS: Edition[] = [];
 
@@ -13,7 +15,31 @@ export const LEGACY_EDITIONS: Edition[] = [FIRST_DISPATCH_V1];
 
 export const ALL_CATEGORIES: Category[] = [...VI_CATEGORIES, ...SERIES_CATEGORIES];
 
+/**
+ * Categories that existed at launch. They have no `addedOn` and were always in the
+ * daily rotation. Any category NOT in this list must declare `addedOn` (enforced by
+ * `npm run validate`). Never add to this list.
+ */
+export const LAUNCH_CATEGORY_IDS: readonly string[] = [
+  'vi-regions', 'vi-cast', 'vi-radio', 'vi-districts', 'vi-trailer-music',
+  'vi-counties-keys', 'vi-venues-brands', 'vi-celebrity-hosts',
+  'protagonists', 'sa-radio', 'gtav-heists', 'vc-neighborhoods', 'niko-hangouts',
+  'sa-regions', 'vc-radio', 'gtav-radio', 'gta-antagonists', 'sa-gangs', 'gta-brands', 'gta3-gangs',
+];
+
+/** Categories allowed in a daily dispatch on `isoDate` (keeps past days frozen). */
+export function categoriesAvailableOn(cats: readonly Category[], isoDate: string): Category[] {
+  return cats.filter((c) => !c.addedOn || c.addedOn <= isoDate);
+}
+
+export function addDaysIso(iso: string, delta: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + delta));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
 const DAILY_ID_RE = /^daily-(\d{4}-\d{2}-\d{2})$/;
+const VI_DAILY_ID_RE = /^vi-daily-(\d{4}-\d{2}-\d{2})$/;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const seriesById = new Map<string, Category>(SERIES_CATEGORIES.map((c) => [c.id, c]));
@@ -71,7 +97,6 @@ function getCyclePlan(cycle: number): CyclePlan {
   if (cached) return cached;
 
   if (cycle <= 0) {
-    // Hand-tuned launch 3-day cycle: zero repeats across Days 1-3, flagship Day 1 opener.
     const plan: CyclePlan = {
       viOrder: [
         viById.get('vi-regions')!,
@@ -109,16 +134,15 @@ function getCyclePlan(cycle: number): CyclePlan {
 
   const rng = mulberry32(Math.imul(cycle + 1, 0x9e3779b9));
 
-  // Permute the 3 GTA VI categories ensuring slot 0 != previous cycle's slot 2
-  const viOrder = shuffleWithRng(VI_CATEGORIES, rng);
-  if (viOrder[0].id === prevLastViId) {
-    const first = viOrder.shift()!;
-    viOrder.push(first);
+  const cycleStart = addDaysIso(LAUNCH_DATE, cycle * 3);
+  const viPool = shuffleWithRng(categoriesAvailableOn(VI_CATEGORIES, cycleStart), rng);
+  if (viPool[0].id === prevLastViId) {
+    const first = viPool.shift()!;
+    viPool.push(first);
   }
+  const viOrder = viPool.slice(0, 3);
 
-  // Partition 12 series categories into 3 non-overlapping 4-item blocks where
-  // block 0 shares ZERO categories with prevLastSeriesIds
-  const shuffledSeries = shuffleWithRng(SERIES_CATEGORIES, rng);
+  const shuffledSeries = shuffleWithRng(categoriesAvailableOn(SERIES_CATEGORIES, cycleStart), rng);
   const nonOverlap = shuffledSeries.filter((c) => !prevLastSeriesIds.has(c.id));
   const overlap = shuffledSeries.filter((c) => prevLastSeriesIds.has(c.id));
 
@@ -136,9 +160,8 @@ function getCyclePlan(cycle: number): CyclePlan {
 }
 
 /**
- * Deterministically build the 5-prompt Daily Dispatch for any YYYY-MM-DD date.
- * Always contains 1 GTA VI–only category + 4 All-GTA series categories,
- * with zero category repeats on consecutive days.
+ * Deterministically build the 5-prompt All-GTA Daily Dispatch (`daily-YYYY-MM-DD`).
+ * Contains 1 GTA VI–only category + 4 All-GTA series categories, zero consecutive-day repeats.
  */
 export function buildDailyEdition(dateStr: string): Edition {
   const effectiveDate = dateStr < LAUNCH_DATE ? LAUNCH_DATE : dateStr;
@@ -150,7 +173,6 @@ export function buildDailyEdition(dateStr: string): Edition {
   const viCategory = plan.viOrder[slot];
   const seriesFour = plan.seriesBlocks[slot];
 
-  // Place Round 1 as an approachable All-GTA opener, and insert the GTA VI spotlight at slot 2, 3, or 4
   const viInsertIdx = dayOffset === 0 ? 1 : 1 + (dayOffset % 3);
   const categories: Category[] = [...seriesFour];
   categories.splice(viInsertIdx, 0, viCategory);
@@ -169,11 +191,79 @@ export function buildDailyEdition(dateStr: string): Edition {
   };
 }
 
+const viDayCache = new Map<number, Category[]>();
+
+function getViDailyCategories(dayOffset: number): Category[] {
+  const cached = viDayCache.get(dayOffset);
+  if (cached) return cached;
+
+  if (dayOffset <= 0) {
+    const launchFive: Category[] = [
+      viById.get('vi-regions')!,
+      viById.get('vi-cast')!,
+      viById.get('vi-radio')!,
+      viById.get('vi-districts')!,
+      viById.get('vi-trailer-music')!,
+    ];
+    viDayCache.set(0, launchFive);
+    return launchFive;
+  }
+
+  const prev = getViDailyCategories(dayOffset - 1);
+  const prevOpenerId = prev[0].id;
+  const prevSet = new Set(prev.map((c) => c.id));
+
+  // Prioritize the 3 GTA VI categories NOT shown yesterday, plus 2 rotated categories
+  const rng = mulberry32(Math.imul(dayOffset + 101, 0x85ebca6b));
+  const pool = categoriesAvailableOn(VI_CATEGORIES, addDaysIso(LAUNCH_DATE, dayOffset));
+  const fresh = shuffleWithRng(
+    pool.filter((c) => !prevSet.has(c.id)),
+    rng
+  );
+  const carry = shuffleWithRng(
+    pool.filter((c) => prevSet.has(c.id)),
+    rng
+  );
+  const chosen = shuffleWithRng([...fresh, ...carry.slice(0, 5 - fresh.length)], rng);
+  if (chosen[0].id === prevOpenerId) {
+    const first = chosen.shift()!;
+    chosen.push(first);
+  }
+  viDayCache.set(dayOffset, chosen);
+  return chosen;
+}
+
+/**
+ * Deterministically build the dedicated 5-prompt GTA VI–Only Daily Dispatch (`vi-daily-YYYY-MM-DD`).
+ * Every single round is 100% GTA VI / State of Leonida.
+ */
+export function buildViDailyEdition(dateStr: string): Edition {
+  const effectiveDate = dateStr < LAUNCH_DATE ? LAUNCH_DATE : dateStr;
+  const dayOffset = Math.max(0, daysBetween(LAUNCH_DATE, effectiveDate));
+  const categories = getViDailyCategories(dayOffset);
+  const number = dayOffset + 1;
+  const title =
+    number === 1 ? 'Leonida #001' : `Leonida #${String(number).padStart(3, '0')}`;
+
+  return {
+    id: `vi-daily-${effectiveDate}`,
+    title,
+    number,
+    activeFrom: effectiveDate,
+    frozenAt: LAUNCH_DATE,
+    categories,
+  };
+}
+
 export function getActiveEdition(
   now: Date = new Date(),
+  track: DailyTrack = 'all',
   customEditions: Edition[] = CUSTOM_EDITIONS
 ): Edition {
   const today = formatLocalDate(now);
+  if (track === 'gta6') {
+    return buildViDailyEdition(today);
+  }
   const override = customEditions.find((e) => e.activeFrom === today);
   if (override) return override;
   return buildDailyEdition(today);
@@ -189,12 +279,22 @@ export function getEdition(
   const legacy = LEGACY_EDITIONS.find((e) => e.id === id);
   if (legacy) return legacy;
 
-  const m = DAILY_ID_RE.exec(id);
-  if (m && isValidIsoDate(m[1])) {
-    return buildDailyEdition(m[1]);
+  const mAll = DAILY_ID_RE.exec(id);
+  if (mAll && isValidIsoDate(mAll[1])) {
+    return buildDailyEdition(mAll[1]);
   }
+
+  const mVi = VI_DAILY_ID_RE.exec(id);
+  if (mVi && isValidIsoDate(mVi[1])) {
+    return buildViDailyEdition(mVi[1]);
+  }
+
   return undefined;
 }
 
 /** Default exported list for validation scripts & tests. */
-export const EDITIONS: Edition[] = [buildDailyEdition(LAUNCH_DATE), ...CUSTOM_EDITIONS];
+export const EDITIONS: Edition[] = [
+  buildDailyEdition(LAUNCH_DATE),
+  buildViDailyEdition(LAUNCH_DATE),
+  ...CUSTOM_EDITIONS,
+];

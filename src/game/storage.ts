@@ -1,6 +1,8 @@
 import type {
   Edition,
   IncomingChallenge,
+  InfiniteBestStats,
+  InfiniteRunState,
   PlayerStats,
   Prefs,
   RoundOutcome,
@@ -15,16 +17,39 @@ const RUN_PREFIX = 'leonillion:v2:run:';
 const STATS_KEY = 'leonillion:v2:stats';
 const CHALLENGES_KEY = 'leonillion:v2:challenges';
 const PREFS_KEY = 'leonillion:v2:prefs';
+const INFINITE_STATS_KEY = 'leonillion:v2:inf_stats';
+const INFINITE_RUN_KEY = 'leonillion:v2:inf_run';
 const MAX_CHALLENGES = 20;
 
 const COOKIE_PREFS = 'leonillion_prefs';
 const COOKIE_RUN = 'leonillion_run';
 const COOKIE_STATS = 'leonillion_stats';
+const COOKIE_INF_STATS = 'leonillion_inf_stats';
 const ONE_YEAR_SEC = 31_536_000;
 const SEVEN_DAYS_SEC = 604_800;
 const MAX_COOKIE_EDITIONS = 15;
 
 const memoryStore = new Map<string, string>();
+
+let statsChangedListener: (() => void) | null = null;
+
+/** Called whenever career stats change, so signed-in players can sync to their account. */
+export function setStatsChangedListener(fn: (() => void) | null): void {
+  statsChangedListener = fn;
+}
+
+function notifyStatsChanged(): void {
+  statsChangedListener?.();
+}
+
+/**
+ * Older builds unlocked Infinite Mode with a passcode stored in the browser.
+ * Purchases now live on the account server, so drop that legacy state.
+ */
+export function clearLegacyInfinitePass(): void {
+  removeLocal('leonillion:v2:infinite');
+  writeCookie('leonillion_infinite', '', 0);
+}
 
 function readCookie(name: string): string | null {
   try {
@@ -73,6 +98,17 @@ function writeLocal(key: string, value: string): void {
     }
   } catch {
     // Keep in-memory copy when localStorage throws (quota / private mode).
+  }
+}
+
+function removeLocal(key: string): void {
+  memoryStore.delete(key);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // ignore
   }
 }
 
@@ -332,18 +368,17 @@ export function recordCompletedEdition(edition: Edition, state: RunState): Playe
   };
 
   saveStats(next);
+  notifyStatsChanged();
   return next;
 }
 
 export function loadRun(editionId: string, editionForReconstruct?: Edition): RunState | null {
-  // 1. Primary: localStorage
   const localRaw = readLocal(`${RUN_PREFIX}${editionId}`);
   if (localRaw) {
     const parsed = parseRunJson(localRaw, editionId);
     if (parsed) return parsed;
   }
 
-  // 2. Fallback: active run cookie
   const cookieRaw = readCookie(COOKIE_RUN);
   if (cookieRaw) {
     const unpacked = unpackRunFromCookie(cookieRaw);
@@ -352,11 +387,13 @@ export function loadRun(editionId: string, editionForReconstruct?: Edition): Run
     }
   }
 
-  // 3. Fallback: reconstruct a completed run from saved stats cookie / storage
   if (editionForReconstruct && editionForReconstruct.id === editionId) {
     const stats = loadStats();
     const savedAnswers = stats.completed[editionId];
-    if (Array.isArray(savedAnswers) && savedAnswers.length === editionForReconstruct.categories.length) {
+    if (
+      Array.isArray(savedAnswers) &&
+      savedAnswers.length === editionForReconstruct.categories.length
+    ) {
       const scored = scoreSheet(editionForReconstruct, savedAnswers);
       const rounds: RoundResult[] = scored.rows.map((row) => ({
         outcome: row.answer ? 'correct' : 'skip',
@@ -378,7 +415,6 @@ export function loadRun(editionId: string, editionForReconstruct?: Edition): Run
     }
   }
 
-  // 4. Fallback: in-memory store (e.g. when both localStorage & cookies are blocked)
   const memRaw = memoryStore.get(`${RUN_PREFIX}${editionId}`);
   if (memRaw) {
     const parsed = parseRunJson(memRaw, editionId);
@@ -414,9 +450,6 @@ export function loadChallenges(): IncomingChallenge[] {
   return [];
 }
 
-/**
- * Store an incoming challenge without ever touching the personal run key.
- */
 export function recordChallenge(challenge: IncomingChallenge): void {
   const list = loadChallenges().filter((c) => c.code !== challenge.code);
   list.unshift(challenge);
@@ -459,4 +492,83 @@ export function savePrefs(prefs: Prefs): void {
   const muted = Boolean(prefs.muted);
   writeLocal(PREFS_KEY, JSON.stringify({ muted }));
   writeCookie(COOKIE_PREFS, muted ? '1' : '0', ONE_YEAR_SEC);
+}
+
+/* ============================================================
+   Infinite Mode best stats & endless run storage (cookies + localStorage).
+   Whether Infinite is unlocked is decided by the account server, not stored here.
+   ============================================================ */
+
+export function loadInfiniteBestStats(): InfiniteBestStats {
+  const parse = (raw: string | null): InfiniteBestStats | null => {
+    if (!raw) return null;
+    try {
+      const p = JSON.parse(raw) as Partial<InfiniteBestStats>;
+      if (p && typeof p.runsPlayed === 'number') {
+        return {
+          bestPoints: p.bestPoints ?? 0,
+          bestStreak: p.bestStreak ?? 0,
+          bestStars: p.bestStars ?? 0,
+          runsPlayed: p.runsPlayed ?? 0,
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  };
+
+  return (
+    parse(readLocal(INFINITE_STATS_KEY)) ??
+    parse(readCookie(COOKIE_INF_STATS)) ??
+    parse(memoryStore.get(INFINITE_STATS_KEY) ?? null) ?? {
+      bestPoints: 0,
+      bestStreak: 0,
+      bestStars: 0,
+      runsPlayed: 0,
+    }
+  );
+}
+
+export function recordInfiniteBestStats(run: InfiniteRunState): InfiniteBestStats {
+  const prev = loadInfiniteBestStats();
+  const next: InfiniteBestStats = {
+    bestPoints: Math.max(prev.bestPoints, run.totalPoints),
+    bestStreak: Math.max(prev.bestStreak, run.peakStreak),
+    bestStars: Math.max(prev.bestStars, run.totalStars),
+    runsPlayed: prev.runsPlayed + 1,
+  };
+  saveInfiniteBestStats(next);
+  notifyStatsChanged();
+  return next;
+}
+
+export function saveInfiniteBestStats(stats: InfiniteBestStats): void {
+  const json = JSON.stringify(stats);
+  writeLocal(INFINITE_STATS_KEY, json);
+  writeCookie(COOKIE_INF_STATS, json, ONE_YEAR_SEC);
+}
+
+export function loadInfiniteRun(): InfiniteRunState | null {
+  const raw = readLocal(INFINITE_RUN_KEY) ?? memoryStore.get(INFINITE_RUN_KEY) ?? null;
+  if (!raw) return null;
+  try {
+    const p = JSON.parse(raw) as Partial<InfiniteRunState>;
+    if (
+      p &&
+      p.v === 1 &&
+      (p.filter === 'gta6' || p.filter === 'all') &&
+      typeof p.phase === 'string' &&
+      typeof p.categoryId === 'string'
+    ) {
+      return p as InfiniteRunState;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function saveInfiniteRun(run: InfiniteRunState): void {
+  writeLocal(INFINITE_RUN_KEY, JSON.stringify(run));
 }

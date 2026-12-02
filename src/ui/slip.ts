@@ -1,4 +1,5 @@
-import type { Edition, PlayerStats, RunState } from '../types.ts';
+import type { AppMode, Edition, PlayerStats, RunState } from '../types.ts';
+import { INFINITE_PRICE_LABEL } from '../config/monetization.ts';
 import { MAX_POINTS, scoreSheet, TIER_LABEL } from '../game/scoring.ts';
 import { formatCountdownToMidnight } from './animate.ts';
 import {
@@ -6,6 +7,7 @@ import {
   formatEditionNumber,
   renderAllAnswersDrawer,
   renderFooter,
+  renderModeBar,
   renderMuteButton,
   renderStarRow,
   renderStatsBar,
@@ -14,6 +16,8 @@ import {
 
 export interface SlipRenderOpts {
   edition: Edition;
+  activeMode: AppMode;
+  infiniteUnlocked: boolean;
   run: RunState;
   stats: PlayerStats;
   muted: boolean;
@@ -22,7 +26,7 @@ export interface SlipRenderOpts {
 }
 
 export function renderSlipScreen(opts: SlipRenderOpts): string {
-  const { edition, run, stats, muted, shareUrl, shareStatus } = opts;
+  const { edition, activeMode, infiniteUnlocked, run, stats, muted, shareUrl, shareStatus } = opts;
   const answerIds = edition.categories.map((_, i) => run.rounds[i]?.answerId ?? null);
   const scored = scoreSheet(edition, answerIds);
 
@@ -68,6 +72,10 @@ export function renderSlipScreen(opts: SlipRenderOpts): string {
       ? `<p class="share-status-note" role="status">${escapeHtml(shareStatus)}</p>`
       : '';
 
+  const infCtaText = infiniteUnlocked
+    ? 'Keep running · Play Infinite Mode ∞'
+    : `Want endless rounds? Unlock Infinite Mode (GTA VI & All GTA) · ${INFINITE_PRICE_LABEL}`;
+
   return `<div class="shell shell-slip">
     <header class="top-bar">
       <div class="brand-cluster">
@@ -77,6 +85,7 @@ export function renderSlipScreen(opts: SlipRenderOpts): string {
       ${renderMuteButton(muted)}
     </header>
 
+    ${renderModeBar(activeMode, infiniteUnlocked)}
     ${renderStatsBar(stats)}
 
     <main class="main-stage">
@@ -111,6 +120,16 @@ export function renderSlipScreen(opts: SlipRenderOpts): string {
 
         ${shareBoxHtml}
       </section>
+
+      <button
+        type="button"
+        class="inf-upsell-banner"
+        data-action="select-mode"
+        data-mode="infinite"
+      >
+        <span>${escapeHtml(infCtaText)}</span>
+        <span aria-hidden="true">→</span>
+      </button>
 
       ${renderAllAnswersDrawer(edition)}
     </main>

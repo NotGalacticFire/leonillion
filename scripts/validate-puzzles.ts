@@ -1,7 +1,9 @@
 import {
   ALL_CATEGORIES,
   buildDailyEdition,
+  buildViDailyEdition,
   CUSTOM_EDITIONS,
+  LAUNCH_CATEGORY_IDS,
   LAUNCH_DATE,
   LEGACY_EDITIONS,
 } from '../src/data/editions/index.ts';
@@ -19,13 +21,41 @@ function addDays(iso: string, delta: number): string {
 const bankReport = validateCategoryBank(ALL_CATEGORIES);
 
 const daily30: Edition[] = [];
+const viDaily30: Edition[] = [];
 for (let i = 0; i < 30; i++) {
-  daily30.push(buildDailyEdition(addDays(LAUNCH_DATE, i)));
+  const d = addDays(LAUNCH_DATE, i);
+  daily30.push(buildDailyEdition(d));
+  viDaily30.push(buildViDailyEdition(d));
 }
 
-const editionsReport = validateEditions([...daily30, ...CUSTOM_EDITIONS, ...LEGACY_EDITIONS]);
+const editionsReport = validateEditions([
+  ...daily30,
+  ...viDaily30,
+  ...CUSTOM_EDITIONS,
+  ...LEGACY_EDITIONS,
+]);
 
 const scheduleErrors: string[] = [];
+
+// New categories must start on a date, so days that were already played never change.
+const launchIds = new Set(LAUNCH_CATEGORY_IDS);
+for (const cat of ALL_CATEGORIES) {
+  if (launchIds.has(cat.id)) {
+    if (cat.addedOn) {
+      scheduleErrors.push(`Category "${cat.id}" existed at launch and must not have addedOn.`);
+    }
+  } else if (!cat.addedOn || !/^\d{4}-\d{2}-\d{2}$/.test(cat.addedOn) || cat.addedOn <= LAUNCH_DATE) {
+    scheduleErrors.push(
+      `New category "${cat.id}" needs addedOn: 'YYYY-MM-DD' set to a FUTURE date (e.g. tomorrow), ` +
+        `so already-published daily dispatches stay the same.`
+    );
+  }
+}
+for (const id of launchIds) {
+  if (!ALL_CATEGORIES.some((c) => c.id === id)) {
+    scheduleErrors.push(`Launch category "${id}" was removed. Never delete categories; old dispatches use it.`);
+  }
+}
 for (let i = 0; i < daily30.length; i++) {
   const ed = daily30[i];
   const viCount = ed.categories.filter((c) => c.era === 'gta6').length;
@@ -44,6 +74,14 @@ for (let i = 0; i < daily30.length; i++) {
         );
       }
     }
+  }
+
+  const viEd = viDaily30[i];
+  if (!viEd.categories.every((c) => c.era === 'gta6')) {
+    scheduleErrors.push(`GTA VI Daily "${viEd.id}" contains a non-gta6 category.`);
+  }
+  if (i > 0 && viEd.categories[0].id === viDaily30[i - 1].categories[0].id) {
+    scheduleErrors.push(`GTA VI Daily "${viEd.id}" repeats opener from previous day.`);
   }
 }
 
@@ -64,5 +102,5 @@ if (allErrors.length > 0) {
 
 const totalAnswers = ALL_CATEGORIES.reduce((n, c) => n + c.answers.length, 0);
 console.log(
-  `Puzzle validation passed: ${ALL_CATEGORIES.length} categories (${totalAnswers} answers), 30 consecutive daily editions verified, ${allWarnings.length} warning(s).`
+  `Puzzle validation passed: ${ALL_CATEGORIES.length} categories (${totalAnswers} answers), 30 All-GTA + 30 GTA-VI daily editions verified, ${allWarnings.length} warning(s).`
 );
