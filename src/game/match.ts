@@ -1,5 +1,5 @@
 import type { Answer, Category } from '../types.ts';
-import { normalizeKey } from './normalize.ts';
+import { normalizeKey, normalizeWords } from './normalize.ts';
 
 export interface CategoryIndex {
   answerKeys: Map<string, Answer>;
@@ -27,6 +27,25 @@ export function buildIndex(category: Category): CategoryIndex {
     }
   }
 
+  // Words shared by most answers (e.g. "Snapmatic" in "Snapmatic Alligator") are optional:
+  // "alligator" should find "Snapmatic Alligator". Only unambiguous short forms are added.
+  const shortForms = new Map<string, Answer | null>();
+  const shared = sharedWords(category);
+  const addShort = (answer: Answer, drop: Set<string>) => {
+    const rest = normalizeWords(answer.name).filter((w) => !drop.has(w));
+    if (rest.length === 0) return;
+    const k = rest.join('');
+    if (answerKeys.has(k)) return;
+    shortForms.set(k, shortForms.has(k) && shortForms.get(k) !== answer ? null : answer);
+  };
+  for (const answer of category.answers) {
+    for (const word of shared) addShort(answer, new Set([word]));
+    if (shared.size > 1) addShort(answer, shared);
+  }
+  for (const [k, answer] of shortForms) {
+    if (answer) answerKeys.set(k, answer);
+  }
+
   const outOfScopeKeys = new Map<string, string>();
   for (const rule of category.outOfScope ?? []) {
     for (const term of rule.match) {
@@ -38,6 +57,24 @@ export function buildIndex(category: Category): CategoryIndex {
   const idx: CategoryIndex = { answerKeys, outOfScopeKeys };
   indexCache.set(category, idx);
   return idx;
+}
+
+/** Words that appear in at least 60% of a category's answer names (min. 3 answers). */
+function sharedWords(category: Category): Set<string> {
+  const byWord = new Map<string, Answer[]>();
+  for (const answer of category.answers) {
+    for (const word of new Set(normalizeWords(answer.name))) {
+      const list = byWord.get(word) ?? [];
+      list.push(answer);
+      byWord.set(word, list);
+    }
+  }
+  const out = new Set<string>();
+  const n = category.answers.length;
+  for (const [word, answers] of byWord) {
+    if (n >= 3 && answers.length >= Math.ceil(n * 0.6)) out.add(word);
+  }
+  return out;
 }
 
 /**

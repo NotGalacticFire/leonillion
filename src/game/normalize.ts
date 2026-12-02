@@ -20,3 +20,18 @@ export function normalizeKey(input: string): string {
     .replace(/^the\s+/, '')
     .replace(/\s+/g, '');
 }
+
+/** Like normalizeKey, but returns the individual words (for word-level matching). */
+export function normalizeWords(input: string): string[] {
+  return input
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/^the\s+/, '')
+    .split(/\s+/)
+    .filter(Boolean);
+}

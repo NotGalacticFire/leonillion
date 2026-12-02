@@ -391,4 +391,16 @@ describe('round state machine, lockRound, and cookie + localStorage persistence'
       else (globalThis as { document?: unknown }).document = origDocument;
     }
   });
+
+  it('treats words shared by most answers as optional (e.g. "Snapmatic")', () => {
+    const cat = ALL_CATEGORIES.find((c) => c.id === 'vi-snapmatic-animals')!;
+    const hit = (g: string) => {
+      const r = matchGuess(cat, g);
+      return r.kind === 'match' ? r.answer.name : r.kind;
+    };
+    expect(hit('alligator')).toBe('Snapmatic Alligator');
+    expect(hit('aligator')).toBe('Snapmatic Alligator');
+    expect(hit('swamp alligator')).toBe('Snapmatic Swamp Alligator');
+    expect(hit('snapmatic')).toBe('miss');
+  });
 });
