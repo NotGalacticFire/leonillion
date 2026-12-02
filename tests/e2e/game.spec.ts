@@ -126,7 +126,8 @@ test.describe('Leonillion E2E', () => {
       await page.waitForTimeout(850); // capture mid-run with chopper heat active!
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-heat-run.png') });
     }
-    await heatCard.click(); // instant skip to reveal!
+    // Tap to skip; on a slow machine the animation may already have finished.
+    await heatCard.click({ timeout: 2000 }).catch(() => {});
     await expect(page.getByTestId('reveal')).toBeVisible();
     await expect(page.getByTestId('reveal-name')).toHaveText('Mount Kalaga National Park');
     await expect(page.getByTestId('reveal-tier')).toContainText(/Legendary/i);
@@ -252,7 +253,7 @@ test.describe('Leonillion E2E', () => {
         // Tap Heat Run to breeze through fast in automated loop
         const hr = page.getByTestId('heat-run');
         if (await hr.isVisible().catch(() => false)) {
-          await hr.click();
+          await hr.click({ timeout: 2000 }).catch(() => {});
         }
       } else {
         await page.getByTestId('skip').click();
@@ -319,7 +320,7 @@ test.describe('Leonillion E2E', () => {
       await friendPage.getByTestId('submit').click();
       const hr = friendPage.getByTestId('heat-run');
       if (await hr.isVisible().catch(() => false)) {
-        await hr.click();
+        await hr.click({ timeout: 2000 }).catch(() => {});
       }
       await expect(friendPage.getByTestId('reveal')).toBeVisible();
       await friendPage.getByTestId('next').click();
