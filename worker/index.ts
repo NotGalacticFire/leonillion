@@ -66,6 +66,23 @@ async function extraAnswers(env: Env, req: Request): Promise<Response> {
   return json({ extras }, { headers: { 'cache-control': 'public, max-age=60' } });
 }
 
+const EVENT_KINDS = new Set([
+  'daily-start', 'daily-finish', 'vi-start', 'vi-finish', 'infinite-start', 'infinite-set', 'share', 'challenge-open',
+]);
+
+/** POST /api/event {kind}: bump an anonymous counter for today (UTC). */
+async function recordEvent(env: Env, req: Request): Promise<Response> {
+  const body = await readJson<{ kind?: unknown }>(req, 200);
+  if (typeof body.kind !== 'string' || !EVENT_KINDS.has(body.kind)) throw new HttpError(400, 'Unknown event');
+  await env.DB.prepare(
+    `INSERT INTO play_counters (day, kind, count) VALUES (?, ?, 1)
+     ON CONFLICT(day, kind) DO UPDATE SET count = count + 1`
+  )
+    .bind(new Date().toISOString().slice(0, 10), body.kind)
+    .run();
+  return json({ ok: true });
+}
+
 async function me(env: Env, req: Request): Promise<Response> {
   const user = await getSessionUser(env, req);
   return json({
@@ -107,6 +124,7 @@ async function handleApi(env: Env, req: Request, path: string): Promise<Response
     return dealInfiniteSet(env, req, await requireUser(env, req));
   }
   if (method === 'POST' && path === '/api/judge') return judgeGuess(env, req);
+  if (method === 'POST' && path === '/api/event') return recordEvent(env, req);
   if (method === 'GET' && path === '/api/extras') return extraAnswers(env, req);
 
   if (path.startsWith('/api/admin/')) {

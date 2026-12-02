@@ -21,6 +21,12 @@
     ul { margin: 6px 0 0; padding-left: 18px; }
     li { font-size: 0.9rem; }
     #status { min-height: 1.4em; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 6px; }
+    .tile { border: 1px solid #8884; border-radius: 10px; padding: 10px 12px; }
+    .tile b { display: block; font-size: 1.5rem; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin-top: 6px; }
+    th, td { border-bottom: 1px solid #8883; padding: 5px 6px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
   </style>
 </head>
 <body>
@@ -32,6 +38,10 @@
     <span id="usage" class="muted"></span>
   </div>
   <p id="status" class="muted"></p>
+  <h2>Stats</h2>
+  <div id="tiles" class="tiles"></div>
+  <p class="muted">Plays per day (UTC). Visitor and traffic numbers are in Cloudflare: leonillion.com → Analytics.</p>
+  <div id="days"></div>
   <h2>AI categories</h2>
   <div id="cats"></div>
   <h2>Answers accepted by the referee</h2>
@@ -53,6 +63,24 @@
       $('status').textContent = 'Loading…';
       try {
         const d = await api('/api/admin/overview');
+        const s = d.stats;
+        const tile = (label, value) => `<div class="tile">${esc(label)}<b>${esc(value)}</b></div>`;
+        $('tiles').innerHTML = [
+          tile('Accounts', s.users),
+          tile('New accounts (24h / 7d)', `${s.newUsers24h} / ${s.newUsers7d}`),
+          tile('Infinite sales', s.purchases),
+          tile('Revenue (before Stripe fees)', `$${(s.revenueCents / 100).toFixed(2)}`),
+          tile('Refunds', s.refunds),
+          tile('Infinite sets dealt', s.infiniteSetsDealt),
+          tile('Referee-added answers', s.refereeAddedAnswers),
+        ].join('');
+        const cols = [['daily-start', 'All GTA started'], ['daily-finish', 'All GTA finished'], ['vi-start', 'GTA VI started'], ['vi-finish', 'GTA VI finished'], ['infinite-set', 'Infinite sets'], ['share', 'Shares'], ['challenge-open', 'Challenge links opened']];
+        const byDay = {};
+        for (const r of s.last7Days) (byDay[r.day] ??= {})[r.kind] = r.count;
+        const dayRows = Object.keys(byDay).sort().reverse();
+        $('days').innerHTML = dayRows.length
+          ? `<table><tr><th>Day</th>${cols.map((c) => `<th>${esc(c[1])}</th>`).join('')}</tr>${dayRows.map((day) => `<tr><td>${esc(day)}</td>${cols.map((c) => `<td>${byDay[day][c[0]] ?? 0}</td>`).join('')}</tr>`).join('')}</table>`
+          : '<p class="muted">No plays recorded yet (counting started with this update).</p>';
         $('usage').textContent = `AI today: ${d.usageToday.judge ?? 0} referee calls${d.aiConfigured ? '' : ' · GEMINI_API_KEY not set'}`;
         $('cats').innerHTML = d.categories.length ? d.categories.map((c) => `
           <div class="card ${c.status === 'removed' ? 'removed' : ''}">

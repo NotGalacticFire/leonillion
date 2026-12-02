@@ -201,3 +201,28 @@ export async function askReferee(
   const res = await api<RefereeVerdict>('/api/judge', { method: 'POST', jsonBody: { categoryId, guess, mode } });
   return res.ok ? res.data : { verdict: 'unavailable' };
 }
+
+export type PlayEvent =
+  | 'daily-start'
+  | 'daily-finish'
+  | 'vi-start'
+  | 'vi-finish'
+  | 'infinite-start'
+  | 'infinite-set'
+  | 'share'
+  | 'challenge-open';
+
+/** Anonymous play counter for the admin stats page. Fire-and-forget; never throws. */
+export function trackEvent(kind: PlayEvent): void {
+  try {
+    void fetch('/api/event', {
+      method: 'POST',
+      credentials: 'same-origin',
+      keepalive: true,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind }),
+    }).catch(() => undefined);
+  } catch {
+    // ignore
+  }
+}

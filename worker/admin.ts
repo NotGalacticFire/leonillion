@@ -26,7 +26,39 @@ export async function adminOverview(env: Env): Promise<Response> {
   )
     .bind(new Date().toISOString().slice(0, 10))
     .all<{ kind: string; count: number }>();
+  const weekAgo = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
+  const { results: counters } = await env.DB.prepare(
+    'SELECT day, kind, count FROM play_counters WHERE day >= ? ORDER BY day DESC'
+  )
+    .bind(weekAgo)
+    .all<{ day: string; kind: string; count: number }>();
+  const nowS = Math.floor(Date.now() / 1000);
+  const totals = await env.DB.batch([
+    env.DB.prepare('SELECT COUNT(*) AS n FROM users'),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at > ?').bind(nowS - 86_400),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at > ?').bind(nowS - 7 * 86_400),
+    env.DB.prepare(
+      "SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS cents FROM purchases WHERE refunded_at IS NULL AND id NOT LIKE 'dev_%'"
+    ),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM purchases WHERE refunded_at IS NOT NULL'),
+    env.DB.prepare('SELECT COALESCE(SUM(dealt), 0) AS n FROM infinite_sets'),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM ai_extra_answers'),
+  ]);
+  const first = <T>(i: number) => (totals[i].results[0] ?? {}) as T;
+  const stats = {
+    users: first<{ n: number }>(0).n,
+    newUsers24h: first<{ n: number }>(1).n,
+    newUsers7d: first<{ n: number }>(2).n,
+    purchases: first<{ n: number }>(3).n,
+    revenueCents: first<{ cents: number }>(3).cents,
+    refunds: first<{ n: number }>(4).n,
+    infiniteSetsDealt: first<{ n: number }>(5).n,
+    refereeAddedAnswers: first<{ n: number }>(6).n,
+    last7Days: counters,
+  };
+
   return json({
+    stats,
     categories: cats.map((c) => ({ ...c, category: JSON.parse(c.json) as Category, json: undefined })),
     extraAnswers: extras.map((e) => ({ ...e, answer: JSON.parse(e.json), json: undefined })),
     usageToday: Object.fromEntries(usage.map((u) => [u.kind, u.count])),

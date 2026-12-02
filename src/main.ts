@@ -26,6 +26,7 @@ import {
   setStatsBridge,
   signOut,
   startCheckout,
+  trackEvent,
 } from './account/client.ts';
 import { formatLocalDate, getActiveEdition, getEdition } from './data/editions/index.ts';
 import {
@@ -319,6 +320,7 @@ class App {
         editionId: decoded.editionId,
         answers: decoded.answers,
       };
+      if (isInitialLoad) trackEvent('challenge-open');
       recordChallenge({
         code: decoded.code,
         editionId: decoded.editionId,
@@ -565,6 +567,9 @@ class App {
     this.unlockNotice = '';
     this.resumedOnLoad = false;
 
+    if (this.run.roundIndex === 0 && this.run.rounds.length === 0) {
+      trackEvent(this.isInfinitePlay() ? 'infinite-start' : this.activeMode === 'gta6' ? 'vi-start' : 'daily-start');
+    }
     this.run = startRoundState(this.run, Date.now());
     this.persistRun();
     this.render();
@@ -751,8 +756,10 @@ class App {
     if (this.run.phase === 'done') {
       if (this.isInfinitePlay()) {
         this.recordInfiniteSetIfDone();
+        trackEvent('infinite-set');
       } else {
         recordCompletedEdition(this.edition, this.run);
+        trackEvent(this.edition.id.startsWith('vi-daily-') ? 'vi-finish' : 'daily-finish');
       }
       this.shouldAnimateFinalTotals = true;
     }
@@ -767,6 +774,7 @@ class App {
 
   private async handleInfiniteShare(): Promise<void> {
     if (!this.infSet) return;
+    trackEvent('share');
     const total = this.run.rounds.reduce((sum, r) => sum + r.points, 0);
     const stars = this.run.rounds.reduce((sum, r) => sum + r.star, 0);
     const pool = this.infSet.filter === 'gta6' ? 'GTA VI' : 'All GTA';
@@ -913,6 +921,7 @@ class App {
   }
 
   private async handleShare(copyOnly: boolean): Promise<void> {
+    trackEvent('share');
     const answerIds = this.getPersonalAnswerIds();
     const scored = scoreSheet(this.edition, answerIds);
     const url = buildChallengeUrl(this.edition.id, answerIds);
