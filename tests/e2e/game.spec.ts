@@ -25,7 +25,7 @@ test.describe('Leonillion E2E', () => {
   // Tests assert on specific daily dispatches, so run every page on launch day
   // regardless of the real date (or the CI machine's time zone). Time still flows.
   test.beforeEach(async ({ page }) => {
-    await page.clock.install({ time: new Date(`${LAUNCH_DATE}T12:00:00`) });
+    await page.clock.install({ time: new Date(`${LAUNCH_DATE}T12:00:00Z`) });
   });
 
   test('1. First screen shows Leonillion branding, round 1, empty stars, single-line scoring, no leaks', async ({
@@ -140,6 +140,7 @@ test.describe('Leonillion E2E', () => {
       viewport: page.viewportSize() ?? { width: 390, height: 844 },
     });
     const starPage = await starCtx.newPage();
+    await starPage.clock.install({ time: new Date(`${LAUNCH_DATE}T12:00:00Z`) });
     await starPage.goto('/');
     await starPage.getByTestId('start').click();
     await starPage.getByTestId('guess-input').fill('vic vance');
@@ -291,6 +292,7 @@ test.describe('Leonillion E2E', () => {
       viewport: page.viewportSize() ?? { width: 390, height: 844 },
     });
     const friendPage = await friendCtx.newPage();
+    await friendPage.clock.install({ time: new Date(`${LAUNCH_DATE}T12:00:00Z`) });
     await friendPage.goto(sharedPayload.url);
 
     await expect(friendPage.getByTestId('challenge-target')).toContainText('300');
@@ -400,7 +402,7 @@ test.describe('Leonillion E2E', () => {
     const tomorrow = buildDailyEdition('2026-12-02');
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.clock.install({ time: new Date('2026-12-02T12:00:00') });
+    await page.clock.install({ time: new Date('2026-12-02T12:00:00Z') });
 
     await page.goto('/');
     await expect(page.getByTestId('edition-chip')).toContainText('DISPATCH #002');
@@ -502,6 +504,7 @@ test.describe('Leonillion E2E', () => {
     // A second device: same account => already unlocked, best score synced.
     const other = await browser.newContext();
     const page2 = await other.newPage();
+    await page2.clock.install({ time: new Date(`${LAUNCH_DATE}T12:00:00Z`) });
     await page2.goto('/');
     await page2.getByTestId('open-account').click();
     await page2.getByTestId('login-email').fill(email.toUpperCase());

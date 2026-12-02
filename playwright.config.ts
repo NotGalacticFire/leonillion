@@ -11,6 +11,8 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:4173',
+    // Browsers run in UTC so date-based tests behave the same on any machine.
+    timezoneId: 'UTC',
     trace: 'retain-on-failure',
   },
   projects: [
