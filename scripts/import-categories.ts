@@ -134,7 +134,7 @@ fs.writeFileSync(path.join(IMPORT_DIR, `${batchName}.json`), JSON.stringify(acce
 
 const index = fs.readFileSync(INDEX_FILE, 'utf8');
 const varName = batchName.replace(/[^a-z0-9]/gi, '_');
-const importLine = `import ${varName} from './${batchName}.json';\n`;
+const importLine = `import ${varName} from './${batchName}.json' with { type: 'json' };\n`;
 const withImport = index.replace('// IMPORTED-BATCHES-START', `${importLine}// IMPORTED-BATCHES-START`);
 const updated = withImport.replace(
   /export const IMPORTED_CATEGORIES: Category\[\] = \[([\s\S]*?)\];/,

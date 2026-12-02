@@ -235,7 +235,13 @@ function getViDailyCategories(dayOffset: number): Category[] {
     pool.filter((c) => prevSet.has(c.id)),
     rng
   );
-  const chosen = shuffleWithRng([...fresh, ...carry.slice(0, 5 - fresh.length)], rng);
+  // Up to 5 categories not shown yesterday, topped up from yesterday's if the pool is small.
+  // (Same RNG calls as before whenever fresh.length <= 5, so published days never change.)
+  const pickedFresh = fresh.slice(0, 5);
+  const chosen = shuffleWithRng(
+    [...pickedFresh, ...carry.slice(0, Math.max(0, 5 - pickedFresh.length))],
+    rng
+  );
   if (chosen[0].id === prevOpenerId) {
     const first = chosen.shift()!;
     chosen.push(first);

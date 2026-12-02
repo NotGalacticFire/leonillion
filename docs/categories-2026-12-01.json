@@ -1,0 +1,1733 @@
+[
+  {
+    "id": "vi-equipment-database",
+    "era": "gta6",
+    "label": "Leonida Toolkit",
+    "prompt": "Name an equipment entry in GTA VI’s Progress database.",
+    "scope": "All 12 entries under Progress > Equipment in the released game; weapons, phones and vehicles do not count.",
+    "sources": [
+      "https://www.powerpyx.com/gta-6-all-equipment/"
+    ],
+    "missRevealId": "dye-pack-jammer",
+    "answers": [
+      {
+        "id": "binoculars",
+        "name": "Binoculars",
+        "aliases": [
+          "binocs"
+        ],
+        "tier": "familiar",
+        "reveal": "Available from Gone Fishing."
+      },
+      {
+        "id": "flashlight",
+        "name": "Flashlight",
+        "aliases": [
+          "torch"
+        ],
+        "tier": "familiar",
+        "reveal": "Also unlocked during Gone Fishing."
+      },
+      {
+        "id": "duffel-bag",
+        "name": "Duffel Bag",
+        "aliases": [
+          "duffle bag"
+        ],
+        "tier": "familiar",
+        "reveal": "Collect Brian’s Rent introduces this stolen-goods carrier."
+      },
+      {
+        "id": "headphones",
+        "name": "Headphones",
+        "aliases": [
+          "earphones"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Sold at electronics stores."
+      },
+      {
+        "id": "pry-bar",
+        "name": "Pry Bar",
+        "aliases": [
+          "crowbar"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Unlocked during Meet the Heders."
+      },
+      {
+        "id": "masks",
+        "name": "Masks",
+        "aliases": [
+          "mask"
+        ],
+        "tier": "familiar",
+        "reveal": "Some Ammu-Nation stores sell additional designs."
+      },
+      {
+        "id": "metal-detector",
+        "name": "Metal Detector",
+        "aliases": [
+          "detector"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Island Dreams supplies this treasure-hunting tool."
+      },
+      {
+        "id": "slim-jim",
+        "name": "Slim Jim",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Unlocked when taking a vehicle to Moses."
+      },
+      {
+        "id": "snap-gun",
+        "name": "Snap Gun",
+        "aliases": [
+          "lock pick gun",
+          "lockpick gun"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Introduced through Yasmani’s Jewelry Jobs."
+      },
+      {
+        "id": "cut-off-tool",
+        "name": "Cut-Off Tool",
+        "aliases": [
+          "cutting tool",
+          "cutoff saw"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Shares its Meet the Heders unlock with the pry bar."
+      },
+      {
+        "id": "key-cloner",
+        "name": "Key Cloner",
+        "aliases": [
+          "key cloning device"
+        ],
+        "tier": "legendary",
+        "reveal": "Clonin’ Keys, Makin’ GS unlocks it."
+      },
+      {
+        "id": "dye-pack-jammer",
+        "name": "Dye Pack Jammer",
+        "aliases": [
+          "dye jammer"
+        ],
+        "tier": "legendary",
+        "reveal": "Credit Check introduces this robbery gadget."
+      }
+    ]
+  },
+  {
+    "id": "vi-snapmatic-animals",
+    "era": "gta6",
+    "label": "Bret’s Rare Animals",
+    "prompt": "Name a unique Snapmatic animal from Bret’s GTA VI hunting list.",
+    "scope": "All nine specifically named Snapmatic targets, not every animal species; distinguish the three additional named alligator variants.",
+    "sources": [
+      "https://www.powerpyx.com/gta-6-all-unique-snapmatic-animal-locations-legendary-animals/"
+    ],
+    "missRevealId": "snapmatic-golf-course-alligator",
+    "answers": [
+      {
+        "id": "snapmatic-panther",
+        "name": "Snapmatic Panther",
+        "aliases": [
+          "panther",
+          "legendary panther"
+        ],
+        "tier": "familiar",
+        "reveal": "Bret’s clue points to Belpoint Island."
+      },
+      {
+        "id": "snapmatic-black-bear",
+        "name": "Snapmatic Black Bear",
+        "aliases": [
+          "black bear",
+          "legendary black bear"
+        ],
+        "tier": "familiar",
+        "reveal": "The clue places it south of Hamlet."
+      },
+      {
+        "id": "snapmatic-alligator",
+        "name": "Snapmatic Alligator",
+        "aliases": [
+          "legendary alligator",
+          "standard snapmatic alligator"
+        ],
+        "tier": "familiar",
+        "reveal": "Its clue names Wetman Bay and Cottonmouth Lake."
+      },
+      {
+        "id": "snapmatic-golf-course-alligator",
+        "name": "Snapmatic Golf Course Alligator",
+        "aliases": [
+          "golf course alligator",
+          "golf gator"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Look near Leaf Links’ fourth hole."
+      },
+      {
+        "id": "snapmatic-coyote",
+        "name": "Snapmatic Coyote",
+        "aliases": [
+          "coyote",
+          "legendary coyote"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Bret mentions farms north of Belville."
+      },
+      {
+        "id": "snapmatic-white-fox",
+        "name": "Snapmatic White Fox",
+        "aliases": [
+          "white fox",
+          "legendary white fox"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Its clue names Howe Dairy."
+      },
+      {
+        "id": "snapmatic-wild-boar",
+        "name": "Snapmatic Wild Boar",
+        "aliases": [
+          "wild boar",
+          "legendary boar"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The radar station at Wild Hog Point is the clue."
+      },
+      {
+        "id": "snapmatic-swamp-alligator",
+        "name": "Snapmatic Swamp Alligator",
+        "aliases": [
+          "swamp alligator",
+          "swamp gator"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Bret directs you deep into Buckskin Swamp."
+      },
+      {
+        "id": "snapmatic-buck",
+        "name": "Snapmatic Buck",
+        "aliases": [
+          "buck",
+          "legendary buck"
+        ],
+        "tier": "legendary",
+        "reveal": "The clue points northeast of Grayson."
+      }
+    ]
+  },
+  {
+    "id": "vi-operation-gangs",
+    "era": "gta6",
+    "label": "Illegal Operators",
+    "prompt": "Name a named gang with Illegal Operations in GTA VI.",
+    "scope": "The eight named gangs in Progress > Gangs; the catch-all Other Criminals entry is not a named gang.",
+    "sources": [
+      "https://www.powerpyx.com/gta-6-all-illegal-gang-operations-locations/"
+    ],
+    "missRevealId": "kingfishers",
+    "answers": [
+      {
+        "id": "ptt-youngin",
+        "name": "PTT Youngin$",
+        "aliases": [
+          "PTT Youngins",
+          "PTT"
+        ],
+        "tier": "familiar",
+        "reveal": "An extra Illegal Goods Store operation is Ultimate-exclusive."
+      },
+      {
+        "id": "san4san",
+        "name": "San4San",
+        "aliases": [
+          "San for San"
+        ],
+        "tier": "familiar",
+        "reveal": "Their operations include an illegal sneaker trade."
+      },
+      {
+        "id": "final-chapter",
+        "name": "Final Chapter",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Their sites include Hog Stars Garage."
+      },
+      {
+        "id": "the-guardia-brothers",
+        "name": "The Guardia Brothers",
+        "aliases": [
+          "Guardia",
+          "Guardia Bros"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Their three operations include Casa Guardia."
+      },
+      {
+        "id": "kingfishers",
+        "name": "Kingfishers",
+        "aliases": [
+          "Kingfishers gang"
+        ],
+        "tier": "fan-pick",
+        "reveal": "They operate at Fishing Shacks and Manatee Motel."
+      },
+      {
+        "id": "m7",
+        "name": "M7",
+        "aliases": [
+          "M seven"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Their two sites include a weed grow."
+      },
+      {
+        "id": "la-polilla-negra",
+        "name": "La Polilla Negra",
+        "aliases": [
+          "Polilla Negra"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Watson Bay Safehouse is one of their two sites."
+      },
+      {
+        "id": "kolts-associates",
+        "name": "Kolts & Associates",
+        "aliases": [
+          "Kolts",
+          "Kolt and Associates"
+        ],
+        "tier": "legendary",
+        "reveal": "Kingpin Bowling is among their five operations."
+      }
+    ],
+    "outOfScope": [
+      {
+        "match": [
+          "Other Criminals"
+        ],
+        "message": "That is the database’s catch-all group, not a named gang."
+      }
+    ]
+  },
+  {
+    "id": "vi-combat-challenges",
+    "era": "gta6",
+    "label": "Combat Checklist",
+    "prompt": "Name a Combat challenge in GTA VI’s Progress menu.",
+    "scope": "The ten named Combat challenge cards only; Criminal, Sports and other challenge tabs are separate.",
+    "sources": [
+      "https://www.powerpyx.com/gta-6-all-challenges-guide/"
+    ],
+    "missRevealId": "revolver-headshots",
+    "answers": [
+      {
+        "id": "speed-kills",
+        "name": "Speed Kills",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Three kills in under 30 seconds complete it."
+      },
+      {
+        "id": "melee-combat",
+        "name": "Melee Combat",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Requires five consecutive melee kills or knockouts without dying."
+      },
+      {
+        "id": "headshots",
+        "name": "Headshots",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Requires four headshots within one combat-focus activation."
+      },
+      {
+        "id": "drive-bys",
+        "name": "Drive-Bys",
+        "aliases": [
+          "drive by challenge"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Five vehicle kills must happen in under a minute."
+      },
+      {
+        "id": "explosive-combat",
+        "name": "Explosive Combat",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Hit three enemies with one explosive."
+      },
+      {
+        "id": "stealth-sniping",
+        "name": "Stealth Sniping",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Seven unalerted scoped-sniper kills are required."
+      },
+      {
+        "id": "incendiary",
+        "name": "Incendiary",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Burn five enemies within 15 seconds."
+      },
+      {
+        "id": "revolver-headshots",
+        "name": "Revolver Headshots",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Six revolver headshots, with no reload or weapon switch."
+      },
+      {
+        "id": "long-range-sniping",
+        "name": "Long-Range Sniping",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Three distant scoped kills must fit into ten seconds."
+      },
+      {
+        "id": "high-explosive",
+        "name": "High Explosive",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "Hit eight enemies within 20 seconds without taking damage."
+      }
+    ]
+  },
+  {
+    "id": "vi-collectible-card-sets",
+    "era": "gta6",
+    "label": "Card Collector",
+    "prompt": "Name a collectible card set in GTA VI.",
+    "scope": "All 18 named collectible card sets in the released game, not individual cards or actual sports franchises.",
+    "sources": [
+      "https://www.powerpyx.com/gta-6-all-collectible-card-sets-locations/"
+    ],
+    "missRevealId": "backyard-wrestling",
+    "answers": [
+      {
+        "id": "vice-city-flamingos",
+        "name": "Vice City Flamingos",
+        "aliases": [
+          "Flamingos"
+        ],
+        "tier": "familiar",
+        "reveal": "Twenty-four cards complete this set."
+      },
+      {
+        "id": "vice-city-narcos",
+        "name": "Vice City Narcos",
+        "aliases": [
+          "Narcos"
+        ],
+        "tier": "familiar",
+        "reveal": "Another 24-card Vice City collection."
+      },
+      {
+        "id": "vice-city-manatees",
+        "name": "Vice City Manatees",
+        "aliases": [
+          "Manatees"
+        ],
+        "tier": "familiar",
+        "reveal": "The Manatees set contains 24 cards."
+      },
+      {
+        "id": "vice-city-club-de-futbol",
+        "name": "Vice City Club De Fútbol",
+        "aliases": [
+          "Vice City FC",
+          "VC Club de Futbol"
+        ],
+        "tier": "fan-pick",
+        "reveal": "This football set has 30 cards."
+      },
+      {
+        "id": "liberty-city-swingers",
+        "name": "Liberty City Swingers",
+        "aliases": [
+          "Swingers"
+        ],
+        "tier": "familiar",
+        "reveal": "Liberty City’s Swingers have 24 cards."
+      },
+      {
+        "id": "liberty-city-penetrators",
+        "name": "Liberty City Penetrators",
+        "aliases": [
+          "Penetrators"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Penetrators collection also needs 24 cards."
+      },
+      {
+        "id": "liberty-city-wrath",
+        "name": "Liberty City Wrath",
+        "aliases": [
+          "Wrath"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Its full collection totals 24 cards."
+      },
+      {
+        "id": "los-santos-corkers",
+        "name": "Los Santos Corkers",
+        "aliases": [
+          "Corkers"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Corkers are represented by 24 cards."
+      },
+      {
+        "id": "los-santos-panic",
+        "name": "Los Santos Panic",
+        "aliases": [
+          "Panic"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Panic collectors need 24 cards."
+      },
+      {
+        "id": "los-santos-pounders",
+        "name": "Los Santos Pounders",
+        "aliases": [
+          "Pounders"
+        ],
+        "tier": "familiar",
+        "reveal": "The Pounders’ collection is 24 cards long."
+      },
+      {
+        "id": "backyard-wrestling",
+        "name": "Backyard Wrestling",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The smallest set: just 12 cards."
+      },
+      {
+        "id": "americas-next-top-hooker",
+        "name": "America’s Next Top Hooker",
+        "aliases": [
+          "ANTH"
+        ],
+        "tier": "deep-cut",
+        "reveal": "This TV-themed set contains 24 cards."
+      },
+      {
+        "id": "delights-dancers",
+        "name": "Delights Dancers",
+        "aliases": [
+          "Delights"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Eighteen cards make this set unusually small."
+      },
+      {
+        "id": "jack-of-hearts-dancers",
+        "name": "Jack of Hearts Dancers",
+        "aliases": [
+          "Jack of Hearts"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Thirty-six cards cover these dancers."
+      },
+      {
+        "id": "nine1nine-dancers",
+        "name": "Nine1Nine Dancers",
+        "aliases": [
+          "Nine1Nine",
+          "919 Dancers"
+        ],
+        "tier": "legendary",
+        "reveal": "Its 36 cards exceed Delights’ total."
+      },
+      {
+        "id": "the-legends-of-ratface",
+        "name": "The Legends of Ratface",
+        "aliases": [
+          "Legends of Ratface",
+          "Ratface"
+        ],
+        "tier": "legendary",
+        "reveal": "This fictional collection spans 36 cards."
+      },
+      {
+        "id": "right-wing-americas-hero",
+        "name": "Right Wing: America’s Hero",
+        "aliases": [
+          "Right Wing",
+          "Americas Hero"
+        ],
+        "tier": "legendary",
+        "reveal": "The superhero-themed set contains 36 cards."
+      },
+      {
+        "id": "ed-comics-universe",
+        "name": "Ed Comics Universe",
+        "aliases": [
+          "Ed Comics"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Thirty-six cards complete this comics collection."
+      }
+    ]
+  },
+  {
+    "id": "iii-carryable-weapons",
+    "era": "series",
+    "label": "Claude’s Arsenal",
+    "prompt": "Name a selectable weapon or detonator in GTA III.",
+    "scope": "The 12 non-fist weapon selections, including the mission-use detonator; vehicle-mounted guns and unarmed attacks are excluded.",
+    "sources": [
+      "https://www.grandtheftwiki.com/Weapons_in_GTA_III"
+    ],
+    "missRevealId": "detonator",
+    "answers": [
+      {
+        "id": "baseball-bat",
+        "name": "Baseball Bat",
+        "aliases": [
+          "bat"
+        ],
+        "tier": "familiar",
+        "reveal": "Claude’s only carried melee weapon."
+      },
+      {
+        "id": "pistol",
+        "name": "Pistol",
+        "aliases": [
+          "handgun",
+          "colt 45"
+        ],
+        "tier": "familiar",
+        "reveal": "The basic handgun occupies its own weapon selection."
+      },
+      {
+        "id": "micro-uzi",
+        "name": "Micro Uzi",
+        "aliases": [
+          "uzi",
+          "micro smg"
+        ],
+        "tier": "familiar",
+        "reveal": "It is the gun used for drive-by shooting."
+      },
+      {
+        "id": "pump-action-shotgun",
+        "name": "Pump Action Shotgun",
+        "aliases": [
+          "shotgun",
+          "pump shotgun"
+        ],
+        "tier": "fan-pick",
+        "reveal": "GTA III has one standard shotgun type."
+      },
+      {
+        "id": "ak-47",
+        "name": "AK-47",
+        "aliases": [
+          "ak"
+        ],
+        "tier": "fan-pick",
+        "reveal": "One of the game’s two assault rifles."
+      },
+      {
+        "id": "m16",
+        "name": "M16",
+        "aliases": [
+          "M sixteen"
+        ],
+        "tier": "fan-pick",
+        "reveal": "This assault rifle supports first-person aiming."
+      },
+      {
+        "id": "sniper-rifle",
+        "name": "Sniper Rifle",
+        "aliases": [
+          "sniper"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The dedicated precision rifle uses a scope."
+      },
+      {
+        "id": "rocket-launcher",
+        "name": "Rocket Launcher",
+        "aliases": [
+          "RPG",
+          "bazooka"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Aiming it switches to a first-person view."
+      },
+      {
+        "id": "flamethrower",
+        "name": "Flamethrower",
+        "aliases": [
+          "flame thrower"
+        ],
+        "tier": "deep-cut",
+        "reveal": "It returns from the original GTA’s arsenal."
+      },
+      {
+        "id": "molotov-cocktail",
+        "name": "Molotov Cocktail",
+        "aliases": [
+          "molotov",
+          "fire bottle"
+        ],
+        "tier": "deep-cut",
+        "reveal": "This thrown fire weapon predates GTA III."
+      },
+      {
+        "id": "grenades",
+        "name": "Grenades",
+        "aliases": [
+          "grenade",
+          "frag grenade"
+        ],
+        "tier": "legendary",
+        "reveal": "The thrown explosive option also appeared in GTA 2."
+      },
+      {
+        "id": "detonator",
+        "name": "Detonator",
+        "aliases": [
+          "remote detonator"
+        ],
+        "tier": "legendary",
+        "reveal": "A mission-use selection rather than an ordinary shop firearm."
+      }
+    ],
+    "outOfScope": [
+      {
+        "match": [
+          "fist",
+          "fists",
+          "unarmed"
+        ],
+        "message": "This round counts equipment, not unarmed attacks."
+      }
+    ]
+  },
+  {
+    "id": "vc-purchased-assets",
+    "era": "series",
+    "label": "Vice City Assets",
+    "prompt": "Name a business asset Tommy can purchase in GTA: Vice City.",
+    "scope": "The eight purchasable income-producing business assets in the 2002 game; exclude safehouses, the awarded mansion and Phil’s Place.",
+    "sources": [
+      "https://www.grandtheftwiki.com/Assets",
+      "https://thegta.wiki/wiki/assets/"
+    ],
+    "missRevealId": "cherry-popper-ice-cream-factory",
+    "answers": [
+      {
+        "id": "malibu-club",
+        "name": "Malibu Club",
+        "aliases": [
+          "Malibu"
+        ],
+        "tier": "familiar",
+        "reveal": "At $120,000, it is the most expensive purchasable asset."
+      },
+      {
+        "id": "sunshine-autos",
+        "name": "Sunshine Autos",
+        "aliases": [
+          "Sunshine"
+        ],
+        "tier": "familiar",
+        "reveal": "Completing more car lists increases its income ceiling."
+      },
+      {
+        "id": "print-works",
+        "name": "Print Works",
+        "aliases": [
+          "printworks",
+          "printing works"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Its missions are mandatory for the endgame asset requirement."
+      },
+      {
+        "id": "interglobal-studios",
+        "name": "InterGlobal Studios",
+        "aliases": [
+          "film studio",
+          "Interglobal",
+          "movie studio"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The studio costs $60,000 on Prawn Island."
+      },
+      {
+        "id": "kaufman-cabs",
+        "name": "Kaufman Cabs",
+        "aliases": [
+          "Kaufman",
+          "taxi company"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Its Little Haiti business costs $40,000."
+      },
+      {
+        "id": "cherry-popper-ice-cream-factory",
+        "name": "Cherry Popper Ice Cream Factory",
+        "aliases": [
+          "Cherry Poppers",
+          "Cherry Popper",
+          "ice cream factory"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The factory costs $20,000."
+      },
+      {
+        "id": "the-pole-position-club",
+        "name": "The Pole Position Club",
+        "aliases": [
+          "Pole Position",
+          "strip club"
+        ],
+        "tier": "deep-cut",
+        "reveal": "This Ocean Beach asset costs $30,000."
+      },
+      {
+        "id": "boatyard",
+        "name": "Boatyard",
+        "aliases": [
+          "boat yard"
+        ],
+        "tier": "legendary",
+        "reveal": "At $10,000, it is the cheapest of the eight."
+      }
+    ],
+    "outOfScope": [
+      {
+        "match": [
+          "Vercetti Estate",
+          "Vercetti mansion",
+          "Phil’s Place",
+          "Ocean View Hotel"
+        ],
+        "message": "This round is for purchased business assets, not awarded properties or safehouses."
+      }
+    ]
+  },
+  {
+    "id": "sa-pilot-school-lessons",
+    "era": "series",
+    "label": "Learning To Fly",
+    "prompt": "Name a Pilot School lesson in GTA: San Andreas.",
+    "scope": "The ten named Verdant Meadows Pilot School tests, not Driving, Bike, Boat or GTA V Flight School lessons.",
+    "sources": [
+      "https://www.grandtheftwiki.com/Pilot_School",
+      "https://www.gtabase.com/gta-san-andreas/side-missions/flying-school"
+    ],
+    "missRevealId": "parachute-onto-target",
+    "answers": [
+      {
+        "id": "takeoff",
+        "name": "Takeoff",
+        "aliases": [
+          "take off"
+        ],
+        "tier": "familiar",
+        "reveal": "The opening test sends a Rustler through three checkpoints."
+      },
+      {
+        "id": "land-plane",
+        "name": "Land Plane",
+        "aliases": [
+          "plane landing",
+          "land airplane"
+        ],
+        "tier": "familiar",
+        "reveal": "You must lower the Rustler’s landing gear."
+      },
+      {
+        "id": "circle-airstrip",
+        "name": "Circle Airstrip",
+        "aliases": [
+          "circle the airstrip"
+        ],
+        "tier": "familiar",
+        "reveal": "You can choose a clockwise or counterclockwise circuit."
+      },
+      {
+        "id": "circle-airstrip-and-land",
+        "name": "Circle Airstrip and Land",
+        "aliases": [
+          "circle and land"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Adds a runway landing to the circular course."
+      },
+      {
+        "id": "helicopter-takeoff",
+        "name": "Helicopter Takeoff",
+        "aliases": [
+          "helicopter take off",
+          "chopper takeoff"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The test uses a Hunter helicopter."
+      },
+      {
+        "id": "land-helicopter",
+        "name": "Land Helicopter",
+        "aliases": [
+          "helicopter landing",
+          "chopper landing"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Requires a checkpoint pass followed by a landing."
+      },
+      {
+        "id": "destroy-targets",
+        "name": "Destroy Targets",
+        "aliases": [
+          "destroy the targets"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Hunter attacks ground vehicles in this test."
+      },
+      {
+        "id": "loop-the-loop",
+        "name": "Loop-the-Loop",
+        "aliases": [
+          "loop the loop",
+          "loop"
+        ],
+        "tier": "deep-cut",
+        "reveal": "You switch to the Stunt Plane for this maneuver."
+      },
+      {
+        "id": "barrel-roll",
+        "name": "Barrel Roll",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Another Stunt Plane test, this time rolling sideways."
+      },
+      {
+        "id": "parachute-onto-target",
+        "name": "Parachute Onto Target",
+        "aliases": [
+          "parachute on target",
+          "parachute landing"
+        ],
+        "tier": "legendary",
+        "reveal": "The final lesson needs a parachute rather than a vehicle."
+      }
+    ]
+  },
+  {
+    "id": "lcs-broadcast-stations",
+    "era": "series",
+    "label": "Toni’s Radio Dial",
+    "prompt": "Name a built-in radio station in GTA: Liberty City Stories.",
+    "scope": "All ten broadcast stations from the 2005 game; exclude custom soundtracks and individual LCFR programs.",
+    "sources": [
+      "https://www.grandtheftwiki.com/GTA_Liberty_City_Stories_Soundtrack"
+    ],
+    "missRevealId": "flashback-fm",
+    "answers": [
+      {
+        "id": "head-radio",
+        "name": "Head Radio",
+        "aliases": [
+          "Head"
+        ],
+        "tier": "familiar",
+        "reveal": "Mike Hunt hosts its adult-contemporary playlist."
+      },
+      {
+        "id": "lips-106",
+        "name": "Lips 106",
+        "aliases": [
+          "Lips one oh six",
+          "Lips"
+        ],
+        "tier": "familiar",
+        "reveal": "Cliff Lane and Andee share hosting duties."
+      },
+      {
+        "id": "the-liberty-jam",
+        "name": "The Liberty Jam",
+        "aliases": [
+          "Liberty Jam"
+        ],
+        "tier": "familiar",
+        "reveal": "DJ Clue hosts its East Coast hip-hop."
+      },
+      {
+        "id": "rise-fm",
+        "name": "Rise FM",
+        "aliases": [
+          "Rise"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Boy Sanchez hosts house rather than GTA III’s trance format."
+      },
+      {
+        "id": "flashback-fm",
+        "name": "Flashback FM",
+        "aliases": [
+          "Flashback"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Every song on its playlist is by Giorgio Moroder."
+      },
+      {
+        "id": "msx-98",
+        "name": "MSX 98",
+        "aliases": [
+          "MSX",
+          "MSX ninety eight"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Codebreaker and DJ Timecode host drum and bass."
+      },
+      {
+        "id": "k-jah",
+        "name": "K-JAH",
+        "aliases": [
+          "Kjah radio"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Natalee Walsh Davis hosts its reggae selection."
+      },
+      {
+        "id": "double-clef-fm",
+        "name": "Double Clef FM",
+        "aliases": [
+          "Double Clef"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Sergio Boccino presents classical music and opera."
+      },
+      {
+        "id": "radio-del-mundo",
+        "name": "Radio Del Mundo",
+        "aliases": [
+          "Del Mundo"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Panjit Gavaskar hosts its international music."
+      },
+      {
+        "id": "liberty-city-free-radio",
+        "name": "Liberty City Free Radio",
+        "aliases": [
+          "LCFR"
+        ],
+        "tier": "legendary",
+        "reveal": "Its talk schedule includes Chatterbox."
+      }
+    ],
+    "outOfScope": [
+      {
+        "match": [
+          "Chatterbox",
+          "Chatterbox FM",
+          "Mixtape"
+        ],
+        "message": "Chatterbox is an LCFR program here; Mixtape is a custom soundtrack, not a broadcast station."
+      }
+    ]
+  },
+  {
+    "id": "vcs-phil-marty-missions",
+    "era": "series",
+    "label": "Phil And Marty",
+    "prompt": "Name a Phil Cassidy or Marty Williams mission in Vice City Stories.",
+    "scope": "The four Phil Cassidy and five Marty Jay Williams story missions; appearances in other bosses’ missions and shooting-range side activities do not count.",
+    "sources": [
+      "https://www.grandtheftwiki.com/Missions_in_GTA_VCS"
+    ],
+    "missRevealId": "boomshine-blowout",
+    "answers": [
+      {
+        "id": "boomshine-blowout",
+        "name": "Boomshine Blowout",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Vic rescues Phil’s explosive drink from a burning warehouse."
+      },
+      {
+        "id": "cholo-victory",
+        "name": "Cholo Victory",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Phil wants a drive-by attack against the Cholos."
+      },
+      {
+        "id": "shakedown",
+        "name": "Shakedown",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Marty sends Vic to collect protection money."
+      },
+      {
+        "id": "truck-stop",
+        "name": "Truck Stop",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Martinez tips Phil off about a truckload of guns."
+      },
+      {
+        "id": "marked-men",
+        "name": "Marked Men",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "A visit to Martinez’s warehouse turns out to be a trap."
+      },
+      {
+        "id": "fear-the-repo",
+        "name": "Fear the Repo",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Marty puts Vic to work repossessing vehicles."
+      },
+      {
+        "id": "waking-up-the-neighbors",
+        "name": "Waking Up the Neighbors",
+        "aliases": [
+          "Waking Up the Neighbours"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Marty retaliates against interference in his repossession business."
+      },
+      {
+        "id": "o-brothel-where-art-thou",
+        "name": "O, Brothel, Where Art Thou?",
+        "aliases": [
+          "O Brothel"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Marty targets a Cholo property for his new brothel."
+      },
+      {
+        "id": "got-protection",
+        "name": "Got Protection?",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "Vic protects Marty’s sex workers from the Cholos."
+      }
+    ]
+  },
+  {
+    "id": "iv-brucie-race-routes",
+    "era": "series",
+    "label": "Genetically Superior",
+    "prompt": "Name a race route Brucie offers Niko in GTA IV.",
+    "scope": "All nine repeatable phone-book races unlocked after No. 1; exclude the No. 1 story mission itself and episode races.",
+    "sources": [
+      "https://www.grandtheftwiki.com/Brucie%27s_Races"
+    ],
+    "missRevealId": "road-to-bohan",
+    "answers": [
+      {
+        "id": "south-broker",
+        "name": "South Broker",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The start is in South Slopes."
+      },
+      {
+        "id": "airport-run",
+        "name": "Airport Run",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "This Dukes race starts in Willis."
+      },
+      {
+        "id": "star-junction",
+        "name": "Star Junction",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "One of the two five-lap routes."
+      },
+      {
+        "id": "dukes-boulevard",
+        "name": "Dukes Boulevard",
+        "aliases": [
+          "Dukes Blvd"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Its start is in East Island City."
+      },
+      {
+        "id": "south-algonquin",
+        "name": "South Algonquin",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Castle Garden City hosts its start."
+      },
+      {
+        "id": "road-to-bohan",
+        "name": "Road to Bohan",
+        "aliases": [
+          "Bohan race"
+        ],
+        "tier": "fan-pick",
+        "reveal": "Despite its name, its start is in North Holland."
+      },
+      {
+        "id": "elevated-alderney",
+        "name": "Elevated Alderney",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "This three-lap route begins in Alderney City."
+      },
+      {
+        "id": "south-alderney",
+        "name": "South Alderney",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Its start is in Tudor."
+      },
+      {
+        "id": "north-alderney",
+        "name": "North Alderney",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The Westdyke route lasts five laps."
+      }
+    ],
+    "outOfScope": [
+      {
+        "match": [
+          "No. 1",
+          "Number One"
+        ],
+        "message": "That story mission unlocks the repeatable routes, but is not itself one of these nine route names."
+      }
+    ]
+  },
+  {
+    "id": "iv-episodes-new-civilian-bikes",
+    "era": "series",
+    "label": "Episodes Bike Garage",
+    "prompt": "Name a civilian bike model added or redesigned in GTA IV’s episodes.",
+    "scope": "The 16 civilian motorcycles introduced in The Lost and Damned plus Akuma, Vader and the redesigned Faggio in The Ballad of Gay Tony; Custom models count separately, police and unchanged base-game bikes do not.",
+    "sources": [
+      "https://www.grandtheftwiki.com/Vehicles_in_The_Lost_and_Damned",
+      "https://www.grandtheftwiki.com/Vehicles_in_The_Ballad_of_Gay_Tony",
+      "https://thegta.wiki/wiki/special-vehicles-in-the-lost-and-damned/"
+    ],
+    "missRevealId": "innovation",
+    "answers": [
+      {
+        "id": "hexer",
+        "name": "Hexer",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Johnny’s signature motorcycle."
+      },
+      {
+        "id": "daemon",
+        "name": "Daemon",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "An Angels of Death-associated chopper."
+      },
+      {
+        "id": "bati-800",
+        "name": "Bati 800",
+        "aliases": [
+          "Bati",
+          "Bati eight hundred"
+        ],
+        "tier": "familiar",
+        "reveal": "Angus’s ten bike thefts unlock its safehouse reward."
+      },
+      {
+        "id": "double-t",
+        "name": "Double T",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The standard sportbike is separate from its Custom version."
+      },
+      {
+        "id": "hakuchou",
+        "name": "Hakuchou",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Winning twelve bike races unlocks its clubhouse pickup."
+      },
+      {
+        "id": "diabolus",
+        "name": "Diabolus",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Jason Michaels and Brian Jeremy have distinctive examples."
+      },
+      {
+        "id": "angel",
+        "name": "Angel",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "A chopper newly added with this episode."
+      },
+      {
+        "id": "innovation",
+        "name": "Innovation",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Destroying all fifty seagulls unlocks it."
+      },
+      {
+        "id": "bati-custom",
+        "name": "Bati Custom",
+        "aliases": [
+          "Bati 800 Custom"
+        ],
+        "tier": "fan-pick",
+        "reveal": "A separate customized Bati model, not a paint job answer."
+      },
+      {
+        "id": "double-t-custom",
+        "name": "Double T Custom",
+        "aliases": [
+          "custom Double T"
+        ],
+        "tier": "deep-cut",
+        "reveal": "One can be obtained after Shifting Weight."
+      },
+      {
+        "id": "hakuchou-custom",
+        "name": "Hakuchou Custom",
+        "aliases": [
+          "custom Hakuchou",
+          "Hakuchou Drag"
+        ],
+        "tier": "deep-cut",
+        "reveal": "One can be obtained after Heavy Toll."
+      },
+      {
+        "id": "lycan",
+        "name": "Lycan",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "A separately named addition alongside the episode’s other choppers."
+      },
+      {
+        "id": "nightblade",
+        "name": "Nightblade",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "A rare bike obtainable from some rival racers."
+      },
+      {
+        "id": "wolfsbane",
+        "name": "Wolfsbane",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "Another rare model appearing among race rivals."
+      },
+      {
+        "id": "revenant",
+        "name": "Revenant",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "One of the sixteen episode-added motorcycle selections."
+      },
+      {
+        "id": "wayfarer",
+        "name": "Wayfarer",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The episode adds this touring-style motorcycle."
+      },
+      {
+        "id": "akuma",
+        "name": "Akuma",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Ballad of Gay Tony introduces this new sportbike."
+      },
+      {
+        "id": "vader",
+        "name": "Vader",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Another new sportbike added for Luis’s episode."
+      },
+      {
+        "id": "faggio",
+        "name": "Faggio",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Luis’s episode introduces a redesigned version of the scooter."
+      }
+    ],
+    "outOfScope": [
+      {
+        "match": [
+          "PCJ-600",
+          "Sanchez",
+          "Freeway",
+          "NRG 900"
+        ],
+        "message": "Those bikes were already in base GTA IV; this round is only episode additions."
+      },
+      {
+        "match": [
+          "Police Bike"
+        ],
+        "message": "This round covers civilian motorcycles and scooters, not police equipment."
+      }
+    ]
+  },
+  {
+    "id": "ctw-small-arms",
+    "era": "series",
+    "label": "Huang’s Small Arms",
+    "prompt": "Name a handgun, SMG or shotgun in GTA: Chinatown Wars.",
+    "scope": "The three handguns, two submachine guns and three shotguns in the original game; exclude rifles, heavy weapons and vehicle-mounted guns.",
+    "sources": [
+      "https://www.grandtheftwiki.com/Weapons_in_GTA_Chinatown_Wars"
+    ],
+    "missRevealId": "dual-pistol",
+    "answers": [
+      {
+        "id": "pistol",
+        "name": "Pistol",
+        "aliases": [
+          "handgun"
+        ],
+        "tier": "familiar",
+        "reveal": "The single-pistol entry is separate from Dual Pistol."
+      },
+      {
+        "id": "smg",
+        "name": "SMG",
+        "aliases": [
+          "submachine gun"
+        ],
+        "tier": "familiar",
+        "reveal": "The full-size submachine-gun option."
+      },
+      {
+        "id": "shotgun",
+        "name": "Shotgun",
+        "aliases": [
+          "pump shotgun",
+          "pump action shotgun"
+        ],
+        "tier": "familiar",
+        "reveal": "The standard shotgun entry, distinct from the two short variants."
+      },
+      {
+        "id": "micro-smg",
+        "name": "Micro-SMG",
+        "aliases": [
+          "micro uzi",
+          "uzi"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The smaller of the two submachine-gun entries."
+      },
+      {
+        "id": "revolver",
+        "name": "Revolver",
+        "aliases": [
+          "python"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The revolver returns the Python-style handgun to the arsenal."
+      },
+      {
+        "id": "dual-pistol",
+        "name": "Dual Pistol",
+        "aliases": [
+          "dual pistols",
+          "dual wield pistols"
+        ],
+        "tier": "deep-cut",
+        "reveal": "One weapon selection equips two handguns."
+      },
+      {
+        "id": "stubby-shotgun",
+        "name": "Stubby Shotgun",
+        "aliases": [
+          "stubby",
+          "sawn off shotgun",
+          "sawed off shotgun"
+        ],
+        "tier": "deep-cut",
+        "reveal": "A separate selection from the Double Barreled Shotgun."
+      },
+      {
+        "id": "double-barreled-shotgun",
+        "name": "Double Barreled Shotgun",
+        "aliases": [
+          "double barrel shotgun",
+          "double barrel"
+        ],
+        "tier": "legendary",
+        "reveal": "The third shotgun option uses twin barrels."
+      }
+    ]
+  },
+  {
+    "id": "v-hireable-heist-specialists",
+    "era": "series",
+    "label": "Heist Help Wanted",
+    "prompt": "Name a hireable heist specialist in GTA V’s story mode.",
+    "scope": "All 13 selectable paid gunmen, drivers and hackers; exclude protagonists, Lester, Brad and Online-only specialists.",
+    "sources": [
+      "https://www.grandtheftwiki.com/index.php/Heists",
+      "https://www.gtabase.com/grand-theft-auto-v/characters-guide"
+    ],
+    "missRevealId": "rickie-lukens",
+    "answers": [
+      {
+        "id": "patrick-mcreary",
+        "name": "Patrick McReary",
+        "aliases": [
+          "Packie",
+          "Patrick",
+          "McReary"
+        ],
+        "tier": "familiar",
+        "reveal": "The GTA IV veteran takes a 12% gunman’s cut."
+      },
+      {
+        "id": "paige-harris",
+        "name": "Paige Harris",
+        "aliases": [
+          "Paige",
+          "Harris"
+        ],
+        "tier": "familiar",
+        "reveal": "The most expensive story-mode hacker takes 15%."
+      },
+      {
+        "id": "chef",
+        "name": "Chef",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Trevor’s associate can join as a 12% gunman."
+      },
+      {
+        "id": "rickie-lukens",
+        "name": "Rickie Lukens",
+        "aliases": [
+          "Rickie",
+          "Lukens"
+        ],
+        "tier": "familiar",
+        "reveal": "The former Lifeinvader employee charges only 4%."
+      },
+      {
+        "id": "taliana-martinez",
+        "name": "Taliana Martinez",
+        "aliases": [
+          "Taliana",
+          "Martinez"
+        ],
+        "tier": "fan-pick",
+        "reveal": "A random-event rescue unlocks this 5% driver."
+      },
+      {
+        "id": "eddie-toh",
+        "name": "Eddie Toh",
+        "aliases": [
+          "Eddie",
+          "Toh"
+        ],
+        "tier": "fan-pick",
+        "reveal": "This experienced driver charges 14%."
+      },
+      {
+        "id": "karim-denz",
+        "name": "Karim Denz",
+        "aliases": [
+          "Karim",
+          "Denz"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The cheaper starting driver takes 8%."
+      },
+      {
+        "id": "gustavo-mota",
+        "name": "Gustavo Mota",
+        "aliases": [
+          "Gustavo",
+          "Gus",
+          "Mota"
+        ],
+        "tier": "fan-pick",
+        "reveal": "His gunman’s cut is 14%."
+      },
+      {
+        "id": "christian-feltz",
+        "name": "Christian Feltz",
+        "aliases": [
+          "Christian",
+          "Feltz"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The middle-priced hacker charges 10%."
+      },
+      {
+        "id": "norm-richards",
+        "name": "Norm Richards",
+        "aliases": [
+          "Norm",
+          "Richards"
+        ],
+        "tier": "deep-cut",
+        "reveal": "This inexperienced gunman takes a 7% cut."
+      },
+      {
+        "id": "daryl-johns",
+        "name": "Daryl Johns",
+        "aliases": [
+          "Daryl",
+          "Johns"
+        ],
+        "tier": "deep-cut",
+        "reveal": "At 6%, he is the cheapest hireable gunman."
+      },
+      {
+        "id": "hugh-welsh",
+        "name": "Hugh Welsh",
+        "aliases": [
+          "Hugh",
+          "Welsh"
+        ],
+        "tier": "legendary",
+        "reveal": "Another 7% gunman, available later in the story."
+      },
+      {
+        "id": "karl-abolaji",
+        "name": "Karl Abolaji",
+        "aliases": [
+          "Karl",
+          "Abolaji"
+        ],
+        "tier": "legendary",
+        "reveal": "His gunman’s cut is 8%."
+      }
+    ],
+    "outOfScope": [
+      {
+        "match": [
+          "Lester Crest",
+          "Lester",
+          "Avi Schwartzman",
+          "Michael",
+          "Trevor",
+          "Franklin",
+          "Brad"
+        ],
+        "message": "Only the 13 selectable paid story-mode specialists count—not planners, protagonists or Online recruits."
+      }
+    ]
+  },
+  {
+    "id": "online-tuners-contracts",
+    "era": "series",
+    "label": "Auto Shop Scores",
+    "prompt": "Name an Auto Shop robbery contract from Los Santos Tuners.",
+    "scope": "The eight contract strands introduced through the 2021 Los Santos Tuners rollout, not their preparation jobs or other heist systems.",
+    "sources": [
+      "https://thegta.wiki/wiki/contracts-mission-series/",
+      "https://thegta.wiki/wiki/moodymann/"
+    ],
+    "missRevealId": "the-superdollar-deal",
+    "answers": [
+      {
+        "id": "the-union-depository-contract",
+        "name": "The Union Depository Contract",
+        "aliases": [
+          "Union Depository",
+          "UD",
+          "Union Depository heist"
+        ],
+        "tier": "familiar",
+        "reveal": "This Auto Shop job targets a gold shipment."
+      },
+      {
+        "id": "the-bank-contract",
+        "name": "The Bank Contract",
+        "aliases": [
+          "Bank Contract",
+          "Fleeca banks"
+        ],
+        "tier": "familiar",
+        "reveal": "The targets are six Fleeca branches."
+      },
+      {
+        "id": "the-prison-contract",
+        "name": "The Prison Contract",
+        "aliases": [
+          "Prison Contract",
+          "prison job"
+        ],
+        "tier": "fan-pick",
+        "reveal": "You infiltrate Bolingbroke to eliminate targets."
+      },
+      {
+        "id": "the-superdollar-deal",
+        "name": "The Superdollar Deal",
+        "aliases": [
+          "Superdollar",
+          "Super Dollar Deal"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The military convoy carries counterfeit printing plates."
+      },
+      {
+        "id": "the-e-c-u-job",
+        "name": "The E.C.U Job",
+        "aliases": [
+          "ECU",
+          "ECU Contract",
+          "Engine Control Unit Job"
+        ],
+        "tier": "fan-pick",
+        "reveal": "A freight train carries the prototype engine controllers."
+      },
+      {
+        "id": "the-agency-deal",
+        "name": "The Agency Deal",
+        "aliases": [
+          "Agency",
+          "IAA contract"
+        ],
+        "tier": "deep-cut",
+        "reveal": "A detainee inside an IAA facility has the required information."
+      },
+      {
+        "id": "the-lost-contract",
+        "name": "The Lost Contract",
+        "aliases": [
+          "Lost Contract",
+          "Lost MC contract"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The crew destroys meth labs and steals a shipment."
+      },
+      {
+        "id": "the-data-contract",
+        "name": "The Data Contract",
+        "aliases": [
+          "Data Contract",
+          "data job"
+        ],
+        "tier": "legendary",
+        "reveal": "Merryweather’s secret files are the target."
+      }
+    ]
+  }
+]

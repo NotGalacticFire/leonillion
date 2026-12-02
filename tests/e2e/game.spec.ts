@@ -506,12 +506,19 @@ test.describe('Leonillion E2E', () => {
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-infinite-summary.png'), fullPage: true, animations: 'disabled' });
     }
 
-    // Set 2: only 3 GTA VI categories are unplayed, so the pool reshuffles; no category repeats within the set.
+    // Set 2: no repeats while enough unplayed GTA VI categories remain; otherwise the pool reshuffles.
     await page.getByTestId('infinite-next-set').click();
-    await expect(page.getByTestId('inf-reshuffled')).toBeVisible();
+    await expect(page.getByTestId('infinite-set-intro')).toBeVisible();
+    const viPoolSize = VI_CATEGORIES.length;
+    if (viPoolSize >= 10) {
+      await expect(page.getByTestId('inf-reshuffled')).toHaveCount(0);
+    } else {
+      await expect(page.getByTestId('inf-reshuffled')).toBeVisible();
+    }
     const set2 = await playSet(VI_CATEGORIES, false);
     expect(new Set(set2).size).toBe(5);
-    expect(set2.filter((p) => !set1.includes(p)).length).toBeGreaterThanOrEqual(3);
+    const fresh = set2.filter((p) => !set1.includes(p)).length;
+    expect(fresh).toBe(viPoolSize >= 10 ? 5 : viPoolSize - 5);
 
     // Switch to the whole series and deal again.
     await page.getByTestId('inf-filter-all').click();

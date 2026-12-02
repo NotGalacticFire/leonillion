@@ -6,6 +6,9 @@ import type { Category } from '../../../types.ts';
  * Each category carries `addedOn`, so it joins the daily rotation from that date
  * (Infinite Mode can use it straight away).
  */
+import batch_2026_12_03_mx5ntfqy from './batch-2026-12-03-mx5ntfqy.json' with { type: 'json' };
 // IMPORTED-BATCHES-START
-export const IMPORTED_CATEGORIES: Category[] = [];
+export const IMPORTED_CATEGORIES: Category[] = [
+  ...(batch_2026_12_03_mx5ntfqy as Category[]),
+];
 // IMPORTED-BATCHES-END
