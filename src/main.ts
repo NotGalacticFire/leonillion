@@ -46,7 +46,7 @@ import {
   startRoundState,
   submitGuessState,
 } from './game/run.ts';
-import { formatShareText, MAX_POINTS, scoreSheet, starGlyphs } from './game/scoring.ts';
+import { formatShareText, MAX_POINTS, scoreSheet, shareRow, starGlyphs } from './game/scoring.ts';
 import {
   clearLegacyInfinitePass,
   clearInfiniteSession,
@@ -770,7 +770,11 @@ class App {
     const total = this.run.rounds.reduce((sum, r) => sum + r.points, 0);
     const stars = this.run.rounds.reduce((sum, r) => sum + r.star, 0);
     const pool = this.infSet.filter === 'gta6' ? 'GTA VI' : 'All GTA';
-    const text = `Leonillion Infinite · Set #${this.infSet.number} (${pool}) · ${starGlyphs(stars)} · ${total}/${MAX_POINTS}. Beat it at leonillion.com`;
+    const tiers = scoreSheet(
+      this.edition,
+      this.edition.categories.map((_, i) => this.run.rounds[i]?.answerId ?? null)
+    ).rows.map((r) => r.tier);
+    const text = `Leonillion Infinite · Set #${this.infSet.number} (${pool}) · ${starGlyphs(stars)} · ${total}/${MAX_POINTS}\n${shareRow(tiers)}\nBeat it at leonillion.com`;
     this.shouldAnimateFinalTotals = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -912,7 +916,7 @@ class App {
     const answerIds = this.getPersonalAnswerIds();
     const scored = scoreSheet(this.edition, answerIds);
     const url = buildChallengeUrl(this.edition.id, answerIds);
-    const text = formatShareText(this.edition.title, scored.total, scored.stars);
+    const text = formatShareText(this.edition.title, scored.total, scored.stars, scored.rows.map((r) => r.tier));
 
     this.shareUrl = url;
     this.shouldAnimateFinalTotals = false;

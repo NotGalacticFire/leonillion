@@ -284,9 +284,10 @@ test.describe('Leonillion E2E', () => {
       () => (window as unknown as { __shared: { title: string; text: string; url: string } }).__shared
     );
     expect(sharedPayload.title).toBe('Leonillion');
-    expect(sharedPayload.text).toBe(
-      'Leonillion · First Dispatch · ★★★☆☆ · 300/500. Beat my sheet.'
-    );
+    const [shareHead, shareGrid] = sharedPayload.text.split('\n');
+    expect(shareHead).toBe('Leonillion · First Dispatch · ★★★☆☆ · 300/500. Beat my sheet.');
+    expect([...shareGrid]).toHaveLength(5);
+    expect(shareGrid).toMatch(/^[🟨🟧🟥🟪⬛]+$/u);
     expect(sharedPayload.url).toContain('#c=');
 
     // Friend opens challenge link in clean browser context

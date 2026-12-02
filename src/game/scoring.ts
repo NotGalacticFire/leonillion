@@ -80,8 +80,26 @@ export function starGlyphs(stars: number): string {
   return '★'.repeat(clamped) + '☆'.repeat(MAX_STARS - clamped);
 }
 
-export function formatShareText(editionTitle: string, total: number, stars: number): string {
-  return `Leonillion · ${editionTitle} · ${starGlyphs(stars)} · ${total}/${MAX_POINTS}. Beat my sheet.`;
+const TIER_SQUARE: Record<Tier, string> = {
+  familiar: '🟨',
+  'fan-pick': '🟧',
+  'deep-cut': '🟥',
+  legendary: '🟪',
+};
+
+/** One square per round by rarity (⬛ = no answer), Wordle-style and spoiler-free. */
+export function shareRow(tiers: (Tier | null)[]): string {
+  return tiers.map((t) => (t ? TIER_SQUARE[t] : '⬛')).join('');
+}
+
+export function formatShareText(
+  editionTitle: string,
+  total: number,
+  stars: number,
+  tiers?: (Tier | null)[]
+): string {
+  const head = `Leonillion · ${editionTitle} · ${starGlyphs(stars)} · ${total}/${MAX_POINTS}. Beat my sheet.`;
+  return tiers && tiers.length ? `${head}\n${shareRow(tiers)}` : head;
 }
 
 export interface ComparisonSummary {

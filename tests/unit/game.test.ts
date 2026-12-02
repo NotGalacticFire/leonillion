@@ -159,6 +159,9 @@ describe('scoring & Leonillion share text', () => {
     expect(formatShareText('First Dispatch', 325, 3)).toBe(
       'Leonillion · First Dispatch · ★★★☆☆ · 325/500. Beat my sheet.'
     );
+    expect(formatShareText('First Dispatch', 325, 3, ['familiar', null, 'deep-cut', 'legendary', 'fan-pick'])).toBe(
+      'Leonillion · First Dispatch · ★★★☆☆ · 325/500. Beat my sheet.\n🟨⬛🟥🟪🟧'
+    );
   });
 
   it('highlights exact matches and earliest biggest swing', () => {

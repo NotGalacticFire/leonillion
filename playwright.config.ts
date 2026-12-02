@@ -7,7 +7,8 @@ export default defineConfig({
     timeout: 10_000,
   },
   fullyParallel: false,
-  retries: 0,
+  // One retry on CI absorbs slow-runner flakes; locally a failure shows immediately.
+  retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:4173',

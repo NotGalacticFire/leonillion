@@ -25,6 +25,7 @@ jobs:
       - name: Install browsers
         run: npx playwright install --with-deps chromium webkit
       - name: End-to-end tests (builds the game, runs the Worker locally)
+        timeout-minutes: 12
         run: npm run e2e
         env:
           CI: 'true'
