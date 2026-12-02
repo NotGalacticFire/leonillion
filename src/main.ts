@@ -10,11 +10,13 @@ import type {
   CategoryEra,
   Edition,
   InfiniteFilter,
-  InfiniteRunState,
+  InfiniteSet,
   RunState,
 } from './types.ts';
 import {
+  askReferee,
   confirmCheckout,
+  dealInfiniteSet,
   getAccount,
   onAccountChange,
   redeemLoginToken,
@@ -32,17 +34,8 @@ import {
   parseChallengeFromHash,
 } from './game/challenge.ts';
 import {
-  advanceInfiniteRound,
-  createInfiniteRun,
-  endInfiniteRun,
-  getCategoryById,
-  getInfiniteRemainingMs,
-  reconcileInfiniteRunOnLoad,
-  startInfiniteRound,
-  submitInfiniteGuess,
-} from './game/infinite.ts';
-import {
   advanceAfterReveal,
+  missFeedback,
   createInitialRun,
   getRemainingMs,
   lockRoundState,
@@ -52,18 +45,21 @@ import {
   startRoundState,
   submitGuessState,
 } from './game/run.ts';
-import { formatShareText, MAX_POINTS, scoreSheet } from './game/scoring.ts';
+import { formatShareText, MAX_POINTS, scoreSheet, starGlyphs } from './game/scoring.ts';
 import {
   clearLegacyInfinitePass,
+  clearInfiniteSession,
   loadInfiniteBestStats,
-  loadInfiniteRun,
+  loadInfiniteFilter,
+  loadInfiniteSession,
   loadRun,
   loadStats,
   recordChallenge,
   recordCompletedEdition,
-  recordInfiniteBestStats,
+  recordInfiniteSet,
   saveInfiniteBestStats,
-  saveInfiniteRun,
+  saveInfiniteFilter,
+  saveInfiniteSession,
   saveRun,
   saveStats,
   setStatsChangedListener,
@@ -85,12 +81,7 @@ import { renderCompareScreen } from './ui/compare.ts';
 import { renderInvalidLinkScreen } from './ui/invalidLink.ts';
 import { renderInfinitePaywallScreen } from './ui/paywall.ts';
 import { closedAccountModal, renderAccountModal } from './ui/account.ts';
-import {
-  renderInfiniteOverScreen,
-  renderInfiniteReadyScreen,
-  renderInfiniteRevealScreen,
-  renderInfiniteRoundScreen,
-} from './ui/infinite.ts';
+import { renderInfiniteScreen } from './ui/infinite.ts';
 
 interface ActiveChallenge {
   code: string;
@@ -155,7 +146,12 @@ class App {
   private activeMode: AppMode = 'all';
   private edition: Edition;
   private run: RunState;
-  private infRun: InfiniteRunState;
+  private infSet: InfiniteSet | null = null;
+  private infRecorded = false;
+  private infLoading = false;
+  private infError = '';
+  private infFilter: InfiniteFilter = loadInfiniteFilter();
+  private refereeToken = 0;
 
   private activeChallenge: ActiveChallenge | null = null;
   private invalidReason: string | null = null;
@@ -184,7 +180,6 @@ class App {
     this.activeLocalDate = formatLocalDate(new Date());
     this.edition = getActiveEdition(new Date(), 'all');
     this.run = createInitialRun(this.edition.id);
-    this.infRun = createInfiniteRun('gta6');
     clearLegacyInfinitePass();
     setStatsBridge({
       read: () => ({ daily: loadStats(), infinite: loadInfiniteBestStats() }),
@@ -315,11 +310,7 @@ class App {
         openedAt: Date.now(),
       });
     } else if (this.activeMode === 'infinite') {
-      this.loadInfiniteState(isInitialLoad);
-      this.render();
-      if (this.infRun.phase === 'answering' && getAccount().infiniteUnlocked) {
-        this.startInfiniteTimers();
-      }
+      this.enterInfinite(isInitialLoad);
       return;
     } else {
       this.activeLocalDate = formatLocalDate(new Date());
@@ -350,22 +341,95 @@ class App {
     }
   }
 
-  private loadInfiniteState(isInitialLoad: boolean): void {
-    const saved = loadInfiniteRun();
-    if (saved) {
-      const { state, endedOnLoad } = reconcileInfiniteRunOnLoad(saved, Date.now());
-      this.infRun = state;
-      if (endedOnLoad) {
-        recordInfiniteBestStats(this.infRun);
-        saveInfiniteRun(this.infRun);
-      } else if (this.infRun.phase === 'answering' && isInitialLoad) {
+  private isInfinitePlay(): boolean {
+    return this.activeMode === 'infinite' && !this.activeChallenge;
+  }
+
+  private setToEdition(set: InfiniteSet): Edition {
+    return {
+      id: `inf-${set.id}`,
+      title: `Infinite Set #${set.number}`,
+      number: set.number,
+      activeFrom: null,
+      frozenAt: '',
+      categories: set.categories,
+    };
+  }
+
+  /** Load or resume this device's Infinite set (sets of 5 played through the daily round flow). */
+  private enterInfinite(isInitialLoad: boolean): void {
+    this.clearTimers();
+    this.infError = '';
+    const session = loadInfiniteSession();
+    if (session) {
+      this.infSet = session.set;
+      this.edition = this.setToEdition(session.set);
+      const { state, timedOutOnLoad } = reconcileRunOnLoad(this.edition, session.run, Date.now());
+      this.run = state;
+      this.infRecorded = session.recorded;
+      if (timedOutOnLoad) {
+        this.persistRun();
+      } else if (this.run.phase === 'answering' && isInitialLoad) {
         this.resumedOnLoad = true;
       }
+      this.recordInfiniteSetIfDone();
     } else {
-      this.infRun = createInfiniteRun('gta6');
-      saveInfiniteRun(this.infRun);
+      this.infSet = null;
+      this.infRecorded = false;
+      this.run = createInitialRun('inf-none');
     }
-    this.shouldAnimateFinalTotals = this.infRun.phase === 'over';
+    this.shouldAnimateFinalTotals = false;
+    this.render();
+    if (this.run.phase === 'answering' && getAccount().infiniteUnlocked) {
+      this.startTimers();
+    }
+  }
+
+  /** Save the run where it belongs: the daily cookie/storage, or this device's Infinite session. */
+  private persistRun(): void {
+    if (this.isInfinitePlay()) {
+      if (this.infSet) {
+        saveInfiniteSession({ v: 2, set: this.infSet, run: this.run, recorded: this.infRecorded });
+      }
+      return;
+    }
+    saveRun(this.run);
+  }
+
+  private recordInfiniteSetIfDone(): void {
+    if (!this.infSet || this.run.phase !== 'done' || this.infRecorded) return;
+    const total = this.run.rounds.reduce((sum, r) => sum + r.points, 0);
+    const stars = this.run.rounds.reduce((sum, r) => sum + r.star, 0);
+    recordInfiniteSet(total, stars);
+    this.infRecorded = true;
+    this.persistRun();
+  }
+
+  private async handleDealSet(): Promise<void> {
+    if (this.infLoading) return;
+    this.infLoading = true;
+    this.infError = '';
+    this.shareStatus = '';
+    this.unlockNotice = '';
+    this.shouldAnimateFinalTotals = false;
+    this.render();
+
+    const res = await dealInfiniteSet(this.infFilter);
+    this.infLoading = false;
+    if (!this.isInfinitePlay()) return;
+    if (!res.ok) {
+      this.infError = res.error;
+      if (res.status === 403) void refreshAccount();
+      this.render();
+      return;
+    }
+    this.infSet = res.set;
+    this.edition = this.setToEdition(res.set);
+    this.run = createInitialRun(this.edition.id);
+    this.infRecorded = false;
+    this.persistRun();
+    this.render();
+    this.root.querySelector<HTMLButtonElement>('[data-testid="start"]')?.focus({ preventScroll: true });
   }
 
   private switchMode(mode: AppMode): void {
@@ -389,11 +453,7 @@ class App {
 
     if (mode === 'infinite') {
       if (getAccount().infiniteUnlocked) {
-        this.loadInfiniteState(false);
-        this.render();
-        if (this.infRun.phase === 'answering') {
-          this.startInfiniteTimers();
-        }
+        this.enterInfinite(false);
       } else {
         this.render();
       }
@@ -416,22 +476,6 @@ class App {
 
     this.deadlineTimeout = window.setTimeout(() => {
       this.onTimeout(expectedRound);
-    }, remaining);
-  }
-
-  private startInfiniteTimers(): void {
-    this.clearTimers();
-    if (this.infRun.phase !== 'answering' || this.infRun.deadline === null) return;
-
-    const expectedRound = this.infRun.roundNumber;
-    const remaining = Math.max(0, this.infRun.deadline - Date.now());
-
-    this.tickInterval = window.setInterval(() => {
-      this.onInfiniteTimerTick(expectedRound);
-    }, 100);
-
-    this.deadlineTimeout = window.setTimeout(() => {
-      this.onInfiniteTimeout(expectedRound);
     }, remaining);
   }
 
@@ -467,19 +511,6 @@ class App {
     this.updateTimerDom(remaining);
   }
 
-  private onInfiniteTimerTick(expectedRound: number): void {
-    if (this.infRun.phase !== 'answering' || this.infRun.roundNumber !== expectedRound) {
-      this.clearTimers();
-      return;
-    }
-    const remaining = getInfiniteRemainingMs(this.infRun, Date.now());
-    if (remaining <= 0) {
-      this.onInfiniteTimeout(expectedRound);
-      return;
-    }
-    this.updateTimerDom(remaining);
-  }
-
   private onTimeout(expectedRound: number): void {
     const { state, locked } = lockRoundState(
       this.edition,
@@ -492,20 +523,10 @@ class App {
     if (!locked) return;
     this.clearTimers();
     this.run = state;
-    saveRun(this.run);
+    this.persistRun();
     this.shouldAnimateRevealPts = false;
     this.render();
     this.focusNextButton();
-  }
-
-  private onInfiniteTimeout(expectedRound: number): void {
-    if (this.infRun.phase !== 'answering' || this.infRun.roundNumber !== expectedRound) return;
-    this.clearTimers();
-    this.infRun = endInfiniteRun(this.infRun, 'miss', 'timeout');
-    recordInfiniteBestStats(this.infRun);
-    saveInfiniteRun(this.infRun);
-    this.shouldAnimateFinalTotals = true;
-    this.render();
   }
 
   private focusInputSync(): void {
@@ -528,17 +549,8 @@ class App {
     this.unlockNotice = '';
     this.resumedOnLoad = false;
 
-    if (this.activeMode === 'infinite' && !this.activeChallenge) {
-      this.infRun = startInfiniteRound(this.infRun, Date.now());
-      saveInfiniteRun(this.infRun);
-      this.render();
-      this.startInfiniteTimers();
-      this.focusInputSync();
-      return;
-    }
-
     this.run = startRoundState(this.run, Date.now());
-    saveRun(this.run);
+    this.persistRun();
     this.render();
     this.startTimers();
     this.focusInputSync();
@@ -559,12 +571,22 @@ class App {
     this.focusNextButton();
   }
 
+  private showPendingFeedback(text: string): void {
+    const feedbackEl = this.root.querySelector<HTMLElement>('[data-testid="feedback"]');
+    if (feedbackEl) {
+      feedbackEl.textContent = text;
+      feedbackEl.classList.remove('is-error');
+      feedbackEl.classList.add('is-pending');
+    }
+  }
+
   private showRetryFeedback(feedback: string): void {
     const feedbackEl = this.root.querySelector<HTMLElement>('[data-testid="feedback"]');
     const inputEl = this.root.querySelector<HTMLInputElement>('[data-testid="guess-input"]');
 
     if (feedbackEl) {
       feedbackEl.textContent = feedback;
+      feedbackEl.classList.remove('is-pending');
       feedbackEl.classList.add('is-error');
     }
     if (inputEl) {
@@ -578,64 +600,6 @@ class App {
   }
 
   private handleSubmit(rawGuess: string): void {
-    if (this.activeMode === 'infinite' && !this.activeChallenge) {
-      const prevTotal = this.infRun.totalPoints;
-      const prevStars = Math.min(5, this.infRun.totalStars);
-      const cat = getCategoryById(this.infRun.categoryId);
-
-      const res = submitInfiniteGuess(this.infRun, rawGuess, Date.now());
-      if (res.kind === 'ignored') return;
-
-      if (res.kind === 'ended') {
-        this.clearTimers();
-        this.infRun = res.state;
-        recordInfiniteBestStats(this.infRun);
-        saveInfiniteRun(this.infRun);
-        this.shouldAnimateFinalTotals = true;
-        this.render();
-        return;
-      }
-
-      if (res.kind === 'correct') {
-        this.clearTimers();
-        this.infRun = res.state;
-        saveInfiniteRun(this.infRun);
-        const last = this.infRun.lastRound;
-        const answer = last?.answerId ? cat.answers.find((a) => a.id === last.answerId) : null;
-
-        if (answer && !prefersReducedMotion()) {
-          this.pendingHeatRun = {
-            roundPillText: `∞ #${this.infRun.roundNumber}`,
-            categoryEra: cat.era,
-            answer,
-            prevTotal,
-            prevStars,
-            earnedStar: last?.star === 1,
-          };
-          this.render();
-          this.cancelHeatRun = startHeatRunAnimation({
-            root: this.root,
-            tier: answer.tier,
-            prevTotal,
-            onZoneCross: (idx) => radioAudio.playZoneTick(idx),
-            onComplete: () => this.finishHeatRun(),
-          });
-          return;
-        }
-
-        this.shouldAnimateRevealPts = true;
-        this.render();
-        if (last?.star === 1) radioAudio.playStarChirp();
-        this.focusNextButton();
-        return;
-      }
-
-      this.infRun = res.state;
-      saveInfiniteRun(this.infRun);
-      this.showRetryFeedback(res.feedback);
-      return;
-    }
-
     const prevTotal = this.run.rounds.reduce((sum, r) => sum + r.points, 0);
     const prevStars = this.run.rounds.reduce((sum, r) => sum + r.star, 0);
 
@@ -645,63 +609,112 @@ class App {
     if (res.kind === 'locked') {
       this.clearTimers();
       this.run = res.state;
-      saveRun(this.run);
-      const justResult = this.run.rounds[this.run.roundIndex];
-
-      if (res.outcome === 'correct' && justResult?.answerId && !prefersReducedMotion()) {
-        const cat = this.edition.categories[this.run.roundIndex];
-        const answer = cat?.answers.find((a) => a.id === justResult.answerId);
-        if (answer) {
-          this.pendingHeatRun = {
-            roundPillText: `${this.run.roundIndex + 1}/${this.edition.categories.length}`,
-            categoryEra: cat.era,
-            answer,
-            prevTotal,
-            prevStars,
-            earnedStar: justResult.star === 1,
-          };
-          this.render();
-          this.cancelHeatRun = startHeatRunAnimation({
-            root: this.root,
-            tier: answer.tier,
-            prevTotal,
-            onZoneCross: (idx) => radioAudio.playZoneTick(idx),
-            onComplete: () => this.finishHeatRun(),
-          });
-          return;
-        }
-      }
-
-      this.shouldAnimateRevealPts = false;
-      this.render();
-      if (res.outcome === 'correct' && justResult?.star === 1) {
-        radioAudio.playStarChirp();
-      }
-      this.focusNextButton();
+      this.persistRun();
+      this.afterRoundLocked(res.outcome, prevTotal, prevStars);
       return;
     }
 
     this.run = res.state;
-    saveRun(this.run);
+    this.persistRun();
+    if (res.miss && getAccount().referee) {
+      void this.consultReferee(rawGuess.trim(), prevTotal, prevStars);
+      return;
+    }
     this.showRetryFeedback(res.feedback);
   }
 
-  private handleSkip(): void {
-    if (this.activeMode === 'infinite' && !this.activeChallenge) {
-      this.clearTimers();
-      this.infRun = endInfiniteRun(this.infRun, 'miss', 'skip');
-      recordInfiniteBestStats(this.infRun);
-      saveInfiniteRun(this.infRun);
-      this.shouldAnimateFinalTotals = true;
-      this.render();
-      return;
+  /** Heat Run / reveal after a round locks (typed answer, referee verdict, or timeout). */
+  private afterRoundLocked(outcome: 'correct' | 'timeout', prevTotal: number, prevStars: number): void {
+    const justResult = this.run.rounds[this.run.roundIndex];
+
+    if (outcome === 'correct' && justResult?.answerId && !prefersReducedMotion()) {
+      const cat = this.edition.categories[this.run.roundIndex];
+      const answer = cat?.answers.find((a) => a.id === justResult.answerId);
+      if (answer) {
+        this.pendingHeatRun = {
+          roundPillText: `${this.run.roundIndex + 1}/${this.edition.categories.length}`,
+          categoryEra: cat.era,
+          answer,
+          prevTotal,
+          prevStars,
+          earnedStar: justResult.star === 1,
+        };
+        this.render();
+        this.cancelHeatRun = startHeatRunAnimation({
+          root: this.root,
+          tier: answer.tier,
+          prevTotal,
+          onZoneCross: (idx) => radioAudio.playZoneTick(idx),
+          onComplete: () => this.finishHeatRun(),
+        });
+        return;
+      }
     }
 
+    this.shouldAnimateRevealPts = false;
+    this.render();
+    if (outcome === 'correct' && justResult?.star === 1) {
+      radioAudio.playStarChirp();
+    }
+    this.focusNextButton();
+  }
+
+  /**
+   * The guess wasn't in the answer list: ask the AI referee whether it's a valid answer
+   * the list spells differently (or, in Infinite, a valid answer the list is missing).
+   * The clock keeps running; a newer guess or the round ending makes this result moot.
+   */
+  private async consultReferee(guess: string, prevTotal: number, prevStars: number): Promise<void> {
+    const token = ++this.refereeToken;
+    const roundIndex = this.run.roundIndex;
+    const editionId = this.edition.id;
+    const category = this.edition.categories[roundIndex];
+    const submittedAt = Date.now();
+    this.showPendingFeedback('Checking with the referee…');
+
+    const verdict = await askReferee(category.id, guess, this.isInfinitePlay() ? 'infinite' : 'daily');
+    const stillHere =
+      token === this.refereeToken &&
+      this.edition.id === editionId &&
+      this.run.phase === 'answering' &&
+      this.run.roundIndex === roundIndex;
+    if (!stillHere) return;
+
+    let answerId: string | null = null;
+    if (verdict.verdict === 'existing') {
+      answerId = verdict.answerId;
+    } else if (verdict.verdict === 'new' && this.isInfinitePlay() && this.infSet) {
+      const added = verdict.answer;
+      const categories = this.edition.categories.map((c, i) =>
+        i === roundIndex && !c.answers.some((a) => a.id === added.id) ? { ...c, answers: [...c.answers, added] } : c
+      );
+      this.edition = { ...this.edition, categories };
+      this.infSet = { ...this.infSet, categories };
+      answerId = added.id;
+    }
+
+    if (answerId) {
+      const { state, locked } = lockRoundState(this.edition, this.run, 'correct', answerId, submittedAt, roundIndex);
+      if (locked) {
+        this.clearTimers();
+        this.run = state;
+        this.persistRun();
+        this.afterRoundLocked('correct', prevTotal, prevStars);
+        return;
+      }
+    }
+
+    const message =
+      verdict.verdict === 'wrong' && verdict.message ? `✕ ${verdict.message}` : missFeedback(guess);
+    this.showRetryFeedback(message);
+  }
+
+  private handleSkip(): void {
     const { state, locked } = skipRoundState(this.edition, this.run, Date.now());
     if (!locked) return;
     this.clearTimers();
     this.run = state;
-    saveRun(this.run);
+    this.persistRun();
     this.shouldAnimateRevealPts = false;
     this.render();
     this.focusNextButton();
@@ -711,21 +724,16 @@ class App {
     radioAudio.unlock();
     this.resumedOnLoad = false;
 
-    if (this.activeMode === 'infinite' && !this.activeChallenge) {
-      this.infRun = advanceInfiniteRound(this.infRun, Date.now());
-      saveInfiniteRun(this.infRun);
-      this.render();
-      this.startInfiniteTimers();
-      this.focusInputSync();
-      return;
-    }
-
     const nextRun = advanceAfterReveal(this.edition, this.run, Date.now());
     this.run = nextRun;
-    saveRun(this.run);
+    this.persistRun();
 
     if (this.run.phase === 'done') {
-      recordCompletedEdition(this.edition, this.run);
+      if (this.isInfinitePlay()) {
+        this.recordInfiniteSetIfDone();
+      } else {
+        recordCompletedEdition(this.edition, this.run);
+      }
       this.shouldAnimateFinalTotals = true;
     }
 
@@ -737,28 +745,12 @@ class App {
     }
   }
 
-  private handleInfiniteCashout(): void {
-    this.clearTimers();
-    this.infRun = endInfiniteRun(this.infRun, 'cashout');
-    recordInfiniteBestStats(this.infRun);
-    saveInfiniteRun(this.infRun);
-    this.shouldAnimateFinalTotals = true;
-    this.render();
-  }
-
-  private handleInfiniteRestart(): void {
-    radioAudio.unlock();
-    this.shareStatus = '';
-    this.infRun = startInfiniteRound(createInfiniteRun(this.infRun.filter), Date.now());
-    saveInfiniteRun(this.infRun);
-    this.render();
-    this.startInfiniteTimers();
-    this.focusInputSync();
-  }
-
   private async handleInfiniteShare(): Promise<void> {
-    const filterName = this.infRun.filter === 'gta6' ? 'GTA VI Only' : 'All GTA';
-    const text = `Leonillion Infinite (${filterName}) · ${this.infRun.totalPoints} PTS · Streak ${this.infRun.peakStreak} · ★ ${this.infRun.totalStars}. Beat my run.`;
+    if (!this.infSet) return;
+    const total = this.run.rounds.reduce((sum, r) => sum + r.points, 0);
+    const stars = this.run.rounds.reduce((sum, r) => sum + r.star, 0);
+    const pool = this.infSet.filter === 'gta6' ? 'GTA VI' : 'All GTA';
+    const text = `Leonillion Infinite · Set #${this.infSet.number} (${pool}) · ${starGlyphs(stars)} · ${total}/${MAX_POINTS}. Beat it at leonillion.com`;
     this.shouldAnimateFinalTotals = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -807,13 +799,20 @@ class App {
   /** Re-render when sign-in state, purchases or synced stats change, without interrupting a live round. */
   private onAccountChanged(): void {
     const account = getAccount();
-    if (this.activeMode === 'infinite' && !account.infiniteUnlocked && this.infRun.phase === 'answering') {
-      this.clearTimers();
+    if (this.isInfinitePlay()) {
+      if (!account.infiniteUnlocked && this.run.phase === 'answering') {
+        this.clearTimers();
+      } else if (account.infiniteUnlocked && this.infSet === null && loadInfiniteSession()) {
+        // Unlock just confirmed (e.g. after checkout or sign-in): resume this device's set.
+        this.enterInfinite(false);
+        return;
+      } else if (account.infiniteUnlocked && this.run.phase === 'answering' && this.tickInterval === null) {
+        this.startTimers();
+      }
     }
     const midRound =
       this.pendingHeatRun !== null ||
-      (this.activeMode === 'infinite' && account.infiniteUnlocked && this.infRun.phase === 'answering') ||
-      (this.activeMode !== 'infinite' && this.run.phase === 'answering');
+      (this.run.phase === 'answering' && (!this.isInfinitePlay() || account.infiniteUnlocked));
     if (midRound && !this.accountModal.open) return;
     if (this.accountModal.open && account.user && this.accountModal.next === 'infinite') {
       // Signed in from the paywall: close the panel and go straight back to buying.
@@ -969,9 +968,7 @@ class App {
 
       if (action === 'toggle-mute') {
         radioAudio.toggleMute();
-        const isAnswering =
-          (this.activeMode === 'infinite' && this.infRun.phase === 'answering') ||
-          (this.activeMode !== 'infinite' && this.run.phase === 'answering');
+        const isAnswering = this.run.phase === 'answering';
         if (isAnswering || this.pendingHeatRun) {
           this.updateMuteButtons();
         } else {
@@ -993,11 +990,17 @@ class App {
       if (action === 'set-inf-filter') {
         const filter = target.dataset.filter as InfiniteFilter | undefined;
         if (filter === 'gta6' || filter === 'all') {
-          this.clearTimers();
-          this.unlockNotice = '';
+          this.infFilter = filter;
+          saveInfiniteFilter(filter);
+          if (this.infSet && this.run.phase === 'intro') {
+            // Not started yet: drop it so the next deal uses the new pool.
+            clearInfiniteSession();
+            this.infSet = null;
+            this.run = createInitialRun('inf-none');
+          }
+          this.infError = '';
           this.shareStatus = '';
-          this.infRun = createInfiniteRun(filter);
-          saveInfiniteRun(this.infRun);
+          this.unlockNotice = '';
           this.render();
         }
         return;
@@ -1056,13 +1059,8 @@ class App {
         return;
       }
 
-      if (action === 'infinite-cashout') {
-        this.handleInfiniteCashout();
-        return;
-      }
-
-      if (action === 'infinite-restart') {
-        this.handleInfiniteRestart();
+      if (action === 'infinite-deal') {
+        void this.handleDealSet();
         return;
       }
 
@@ -1157,7 +1155,7 @@ class App {
       if (infTotalEl) {
         const target = Number(infTotalEl.dataset.targetTotal) || 0;
         this.cleanupViewEffects.push(
-          animateCountUp(infTotalEl, 0, target, 620, (v) => `${v} PTS`)
+          animateCountUp(infTotalEl, 0, target, 620, (v) => `${v}/${MAX_POINTS}`)
         );
       }
 
@@ -1243,35 +1241,24 @@ class App {
         return;
       }
 
-      const best = loadInfiniteBestStats();
-      if (this.infRun.phase === 'ready') {
-        this.root.innerHTML = renderInfiniteReadyScreen({
-          run: this.infRun,
-          best,
+      const playing = this.infSet !== null && (this.run.phase === 'answering' || this.run.phase === 'reveal');
+      if (!playing) {
+        this.root.innerHTML = renderInfiniteScreen({
+          filter: this.infFilter,
+          best: loadInfiniteBestStats(),
+          set: this.infSet,
+          edition: this.infSet ? this.edition : null,
+          run: this.infSet ? this.run : null,
           muted,
-          unlockNotice: this.unlockNotice,
-        });
-      } else if (this.infRun.phase === 'answering') {
-        this.root.innerHTML = renderInfiniteRoundScreen({
-          run: this.infRun,
-          muted,
-          resumedOnLoad: this.resumedOnLoad,
-        });
-      } else if (this.infRun.phase === 'reveal') {
-        this.root.innerHTML = renderInfiniteRevealScreen({
-          run: this.infRun,
-          muted,
-        });
-      } else {
-        this.root.innerHTML = renderInfiniteOverScreen({
-          run: this.infRun,
-          best,
-          muted,
+          loading: this.infLoading,
+          error: this.infError,
+          notice: this.unlockNotice,
           shareStatus: this.shareStatus,
         });
+        this.runPostRenderAnimations();
+        return;
       }
-      this.runPostRenderAnimations();
-      return;
+      // Mid-set rounds and reveals use the same screens as the daily dispatch below.
     }
 
     if (this.run.phase === 'intro') {

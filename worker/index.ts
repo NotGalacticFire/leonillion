@@ -20,6 +20,11 @@ import {
 } from './auth.ts';
 import { type Env, HttpError, assertSameOrigin, isDevRequest, json, nowSec, readJson } from './lib.ts';
 import { confirmCheckout, createCheckout, devFakeCheckout, hasInfinite, stripeWebhook } from './stripe.ts';
+import { adminDeleteAnswer, adminGenerate, adminOverview, adminSetCategoryStatus, requireAdmin } from './admin.ts';
+import { aiEnabled } from './gemini.ts';
+import { generateCategories } from './generate.ts';
+import { dealInfiniteSet } from './infinite.ts';
+import { judgeGuess } from './judge.ts';
 
 async function loadStats(env: Env, userId: string): Promise<SyncedStats> {
   const row = await env.DB.prepare('SELECT daily_json, infinite_json FROM user_stats WHERE user_id = ?')
@@ -56,6 +61,7 @@ async function me(env: Env, req: Request): Promise<Response> {
     infiniteUnlocked: user ? await hasInfinite(env, user.id) : false,
     stats: user ? await loadStats(env, user.id) : null,
     providers: { google: googleEnabled(env), email: emailEnabled(env, req) },
+    referee: aiEnabled(env),
     dev: isDevRequest(env, req),
   });
 }
@@ -85,6 +91,19 @@ async function handleApi(env: Env, req: Request, path: string): Promise<Response
   }
   if (method === 'POST' && path === '/api/stripe/webhook') return stripeWebhook(env, req);
 
+  if (method === 'POST' && path === '/api/infinite/set') {
+    return dealInfiniteSet(env, req, await requireUser(env, req));
+  }
+  if (method === 'POST' && path === '/api/judge') return judgeGuess(env, req);
+
+  if (path.startsWith('/api/admin/')) {
+    await requireAdmin(env, req);
+    if (method === 'GET' && path === '/api/admin/overview') return adminOverview(env);
+    if (method === 'POST' && path === '/api/admin/category-status') return adminSetCategoryStatus(env, req);
+    if (method === 'POST' && path === '/api/admin/delete-answer') return adminDeleteAnswer(env, req);
+    if (method === 'POST' && path === '/api/admin/generate') return adminGenerate(env, req);
+  }
+
   if (method === 'POST' && path === '/api/dev/login') return devLogin(env, req);
   if (method === 'GET' && path === '/api/dev/fake-checkout') {
     return devFakeCheckout(env, req, await requireUser(env, req));
@@ -110,5 +129,10 @@ export default {
       console.error('Unhandled API error', err);
       return json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
     }
+  },
+
+  /** Daily cron (see triggers in wrangler.jsonc): grow the Infinite bank with fact-checked AI categories. */
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(generateCategories(env).then(() => undefined));
   },
 } satisfies ExportedHandler<Env>;

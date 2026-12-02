@@ -1,6 +1,17 @@
 import type { Category, Edition } from '../../types.ts';
-import { VI_CATEGORIES } from '../categories/gta6.ts';
-import { SERIES_CATEGORIES } from '../categories/series.ts';
+import { VI_CATEGORIES as HAND_VI } from '../categories/gta6.ts';
+import { SERIES_CATEGORIES as HAND_SERIES } from '../categories/series.ts';
+import { IMPORTED_CATEGORIES } from '../categories/imported/index.ts';
+
+/** Daily bank by era: hand-written launch categories plus imported batches. */
+export const VI_CATEGORIES: Category[] = [
+  ...HAND_VI,
+  ...IMPORTED_CATEGORIES.filter((c) => c.era === 'gta6'),
+];
+export const SERIES_CATEGORIES: Category[] = [
+  ...HAND_SERIES,
+  ...IMPORTED_CATEGORIES.filter((c) => c.era === 'series'),
+];
 import { FIRST_DISPATCH_V1 } from './first-dispatch-v1.ts';
 
 export const LAUNCH_DATE = '2026-12-01';

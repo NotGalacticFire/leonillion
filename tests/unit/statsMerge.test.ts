@@ -71,20 +71,21 @@ describe('stats merge', () => {
     expect(s.bestScore).toBe(0);
     expect(Object.keys(s.completed)).toEqual(['daily-2026-12-01']);
     expect(s.lastCompletedDate).toBeNull();
-    expect(sanitizeInfiniteStats({ bestPoints: 1e20, runsPlayed: NaN })).toEqual({
-      bestPoints: 1_000_000_000,
-      bestStreak: 0,
-      bestStars: 0,
-      runsPlayed: 0,
+    expect(sanitizeInfiniteStats({ bestSetScore: 1e20, setsPlayed: NaN, totalPoints: -3 })).toEqual({
+      bestSetScore: 500,
+      bestSetStars: 0,
+      setsPlayed: 0,
+      totalPoints: 0,
+      totalStars: 0,
     });
   });
 
   it('infinite stats keep the best of each device', () => {
     expect(
       mergeInfiniteStats(
-        { bestPoints: 300, bestStreak: 4, bestStars: 2, runsPlayed: 10 },
-        { bestPoints: 150, bestStreak: 9, bestStars: 1, runsPlayed: 3 }
+        { bestSetScore: 300, bestSetStars: 2, setsPlayed: 10, totalPoints: 2400, totalStars: 9 },
+        { bestSetScore: 450, bestSetStars: 1, setsPlayed: 3, totalPoints: 900, totalStars: 12 }
       )
-    ).toEqual({ bestPoints: 300, bestStreak: 9, bestStars: 2, runsPlayed: 10 });
+    ).toEqual({ bestSetScore: 450, bestSetStars: 2, setsPlayed: 10, totalPoints: 2400, totalStars: 12 });
   });
 });

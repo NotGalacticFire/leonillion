@@ -99,7 +99,8 @@ export function lockRoundState(
 
 export type SubmitOutcome =
   | { kind: 'locked'; state: RunState; outcome: 'correct' | 'timeout' }
-  | { kind: 'retry'; state: RunState; feedback: string }
+  /** `miss` is true when the guess simply wasn't on the list (the AI referee may still accept it). */
+  | { kind: 'retry'; state: RunState; feedback: string; miss?: boolean }
   | { kind: 'ignored'; state: RunState };
 
 export function submitGuessState(
@@ -163,8 +164,13 @@ export function submitGuessState(
   return {
     kind: 'retry',
     state: { ...state, lastGuess: trimmed },
-    feedback: `✕ "${trimmed}" isn't on this sheet. Try another.`,
+    feedback: missFeedback(trimmed),
+    miss: true,
   };
+}
+
+export function missFeedback(guess: string): string {
+  return `✕ "${guess}" isn't on this sheet. Try another.`;
 }
 
 export function skipRoundState(

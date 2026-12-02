@@ -4,8 +4,9 @@ import { expect, test } from '@playwright/test';
 import { buildDailyEdition, LAUNCH_DATE } from '../../src/data/editions/index.ts';
 import { compareSheets, scoreSheet } from '../../src/game/scoring.ts';
 import { encodeChallenge } from '../../src/game/challenge.ts';
-import { VI_CATEGORIES } from '../../src/data/categories/gta6.ts';
+import { VI_CATEGORIES } from '../../src/data/editions/index.ts';
 import { ALL_CATEGORIES } from '../../src/data/editions/index.ts';
+import { INFINITE_ONLY_CATEGORIES } from '../../src/data/categories/infinite.ts';
 
 const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR || path.resolve('test-results/screens');
 
@@ -458,49 +459,72 @@ test.describe('Leonillion E2E', () => {
     await expect(page.getByTestId('account-modal')).toHaveCount(0);
     expect(page.url()).not.toContain('login=');
 
-    // Buy: goes through checkout and comes back unlocked.
+    // Buy: goes through checkout and comes back unlocked, on the deal screen.
     await page.getByTestId('buy-infinite').click();
     await page.waitForURL((u) => !u.search.includes('checkout'));
     await expect(page.getByTestId('infinite-paywall')).toHaveCount(0);
+    await expect(page.getByTestId('infinite-home')).toBeVisible();
     await expect(page.getByTestId('inf-filter-gta6')).toHaveAttribute('aria-pressed', 'true');
 
-    const playOneRound = async (pool: typeof VI_CATEGORIES) => {
-      const prompt = ((await page.getByTestId('prompt').textContent()) ?? '').trim();
-      const cat = pool.find((c) => c.prompt === prompt);
-      expect(cat, `prompt "${prompt}" should belong to the selected pool`).toBeTruthy();
-      await page.getByTestId('guess-input').fill(cat!.answers[0].name);
-      await page.getByTestId('submit').click();
-      await expect(page.getByTestId('reveal')).toBeVisible();
+    // Skip the Heat Run animation so the test focuses on set flow.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const infinitePool = [...ALL_CATEGORIES, ...INFINITE_ONLY_CATEGORIES];
+
+    const playSet = async (pool: typeof infinitePool, answer: boolean) => {
+      await expect(page.getByTestId('infinite-set-intro')).toBeVisible();
+      await page.getByTestId('start').click();
+      const prompts: string[] = [];
+      for (let round = 0; round < 5; round++) {
+        const prompt = ((await page.getByTestId('prompt').textContent()) ?? '').trim();
+        const cat = pool.find((c) => c.prompt === prompt);
+        expect(cat, `prompt "${prompt}" should belong to the selected pool`).toBeTruthy();
+        prompts.push(prompt);
+        if (answer) {
+          await page.getByTestId('guess-input').fill(cat!.answers[0].name);
+          await page.getByTestId('submit').click();
+        } else {
+          await page.getByTestId('skip').click();
+        }
+        await expect(page.getByTestId('reveal')).toBeVisible();
+        await page.getByTestId('next').click();
+      }
+      await expect(page.getByTestId('infinite-slip')).toBeVisible();
+      return prompts;
     };
 
-    await page.getByTestId('start').click();
-    await expect(page.getByTestId('guess-input')).toBeFocused();
-    await playOneRound(VI_CATEGORIES);
-    await page.getByTestId('next').click();
-    await playOneRound(VI_CATEGORIES);
-    await expect(page.getByTestId('inf-streak')).toContainText('🔥 2');
-    if (testInfo.project.name === 'phone') {
-      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-infinite-reveal.png'), animations: 'disabled' });
-    }
-    await page.getByTestId('infinite-cashout').click();
-    await expect(page.getByTestId('infinite-slip')).toContainText('STREAK 2');
+    // Set 1: GTA VI only, answer everything.
+    await page.getByTestId('infinite-deal').click();
+    const set1 = await playSet(VI_CATEGORIES, true);
+    expect(new Set(set1).size).toBe(5);
     const bestPoints = Number(
       (await page.getByTestId('infinite-total').getAttribute('data-target-total')) ?? '0'
     );
     expect(bestPoints).toBeGreaterThan(0);
+    await expect(page.getByTestId('inf-best-bar')).toContainText(`BEST SET ${bestPoints}`);
     await assertNoHorizontalOverflow(page);
+    if (testInfo.project.name === 'phone') {
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phone-infinite-summary.png'), fullPage: true, animations: 'disabled' });
+    }
 
+    // Set 2: only 3 GTA VI categories are unplayed, so the pool reshuffles; no category repeats within the set.
+    await page.getByTestId('infinite-next-set').click();
+    await expect(page.getByTestId('inf-reshuffled')).toBeVisible();
+    const set2 = await playSet(VI_CATEGORIES, false);
+    expect(new Set(set2).size).toBe(5);
+    expect(set2.filter((p) => !set1.includes(p)).length).toBeGreaterThanOrEqual(3);
+
+    // Switch to the whole series and deal again.
     await page.getByTestId('inf-filter-all').click();
-    await page.getByTestId('start').click();
-    await playOneRound(ALL_CATEGORIES);
-    await page.getByTestId('next').click();
-    await page.getByTestId('skip').click();
-    await expect(page.getByTestId('infinite-slip')).toContainText('STREAK BROKEN');
+    await expect(page.getByTestId('inf-filter-all')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('infinite-next-set').click();
+    await expect(page.getByTestId('infinite-set-intro')).toBeVisible();
 
-    // Survives a reload.
+    // A dealt-but-unstarted set survives a reload.
+    const firstPrompt = await page.getByTestId('prompt').textContent();
     await page.reload();
     await page.getByTestId('mode-infinite').click();
-    await expect(page.getByTestId('infinite-paywall')).toHaveCount(0);
+    await expect(page.getByTestId('prompt')).toHaveText(firstPrompt ?? '');
+    await playSet(infinitePool, false);
 
     // A second device: same account => already unlocked, best score synced.
     const other = await browser.newContext();
@@ -514,7 +538,7 @@ test.describe('Leonillion E2E', () => {
     await expect(page2.getByTestId('account-email')).toHaveText(email);
     await page2.getByTestId('mode-infinite').click();
     await expect(page2.getByTestId('infinite-paywall')).toHaveCount(0);
-    await expect(page2.getByTestId('inf-best-bar')).toContainText(`BEST PTS ${bestPoints}`);
+    await expect(page2.getByTestId('inf-best-bar')).toContainText(`BEST SET ${bestPoints}`);
 
     // Signing out locks Infinite again on that device.
     await page2.getByTestId('open-account').click();

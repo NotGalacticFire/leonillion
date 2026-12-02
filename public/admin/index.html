@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Leonillion admin</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 980px; margin: 0 auto; padding: 20px; line-height: 1.45; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    .muted { opacity: 0.7; font-size: 0.9rem; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
+    button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #8884; background: #8881; cursor: pointer; }
+    button.danger { border-color: #c33a; }
+    .card { border: 1px solid #8884; border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+    .card.removed { opacity: 0.5; }
+    .row { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .pill { font-size: 0.75rem; padding: 1px 7px; border-radius: 999px; border: 1px solid #8886; margin-right: 4px; }
+    details summary { cursor: pointer; }
+    ul { margin: 6px 0 0; padding-left: 18px; }
+    li { font-size: 0.9rem; }
+    #status { min-height: 1.4em; }
+  </style>
+</head>
+<body>
+  <h1>Leonillion admin</h1>
+  <p class="muted">AI-written Infinite categories and answers the AI referee accepted. Sign in on the main site with an admin email first.</p>
+  <div class="bar">
+    <button id="gen">Generate 1 category now</button>
+    <button id="reload">Refresh</button>
+    <span id="usage" class="muted"></span>
+  </div>
+  <p id="status" class="muted"></p>
+  <h2>AI categories</h2>
+  <div id="cats"></div>
+  <h2>Answers accepted by the referee</h2>
+  <div id="extras"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    async function api(path, body) {
+      const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+      if (res.status === 404) throw new Error('Not signed in as an admin. Sign in on leonillion.com with an email listed in ADMIN_EMAILS.');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      return data;
+    }
+
+    async function load() {
+      $('status').textContent = 'Loading…';
+      try {
+        const d = await api('/api/admin/overview');
+        $('usage').textContent = `AI today: ${d.usageToday.judge ?? 0} referee calls${d.aiConfigured ? '' : ' · GEMINI_API_KEY not set'}`;
+        $('cats').innerHTML = d.categories.length ? d.categories.map((c) => `
+          <div class="card ${c.status === 'removed' ? 'removed' : ''}">
+            <div class="row">
+              <div>
+                <span class="pill">${esc(c.era)}</span><span class="pill">${esc(c.status)}</span>
+                <strong>${esc(c.category.prompt)}</strong>
+                <div class="muted">${esc(c.category.scope)} · ${new Date(c.created_at * 1000).toLocaleString()}</div>
+              </div>
+              <button class="${c.status === 'published' ? 'danger' : ''}" data-id="${esc(c.id)}" data-status="${c.status === 'published' ? 'removed' : 'published'}">
+                ${c.status === 'published' ? 'Remove' : 'Restore'}
+              </button>
+            </div>
+            <details><summary>${c.category.answers.length} answers</summary>
+              <ul>${c.category.answers.map((a) => `<li><strong>${esc(a.name)}</strong> <span class="pill">${esc(a.tier)}</span> ${esc(a.reveal)}</li>`).join('')}</ul>
+            </details>
+          </div>`).join('') : '<p class="muted">None yet. They are generated daily, or press Generate.</p>';
+        $('extras').innerHTML = d.extraAnswers.length ? d.extraAnswers.map((e) => `
+          <div class="card row">
+            <div><strong>${esc(e.answer.name)}</strong> <span class="muted">in ${esc(e.category_id)}</span><div class="muted">${esc(e.answer.reveal)}</div></div>
+            <button class="danger" data-cat="${esc(e.category_id)}" data-answer="${esc(e.answer_id)}">Delete</button>
+          </div>`).join('') : '<p class="muted">None yet.</p>';
+        $('status').textContent = '';
+      } catch (err) {
+        $('status').textContent = err.message;
+      }
+    }
+
+    document.addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      try {
+        if (b.id === 'reload') return load();
+        if (b.id === 'gen') {
+          b.disabled = true;
+          $('status').textContent = 'Writing and fact-checking a category (can take a minute)…';
+          const r = await api('/api/admin/generate', { count: 1 });
+          $('status').textContent = r.created.length ? `Created: ${r.created.map((c) => c.prompt).join(', ')}` : `Nothing created: ${r.skipped.join(' | ')}`;
+          b.disabled = false;
+          return load();
+        }
+        if (b.dataset.id) { await api('/api/admin/category-status', { id: b.dataset.id, status: b.dataset.status }); return load(); }
+        if (b.dataset.cat) { await api('/api/admin/delete-answer', { categoryId: b.dataset.cat, answerId: b.dataset.answer }); return load(); }
+      } catch (err) {
+        $('status').textContent = err.message;
+        b.disabled = false;
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>

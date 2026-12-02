@@ -6,6 +6,7 @@
  * storage can unlock Infinite Mode.
  */
 import type { SyncedStats } from '../game/statsMerge.ts';
+import type { Answer, InfiniteFilter, InfiniteSet } from '../types.ts';
 
 export type AccountStatus = 'loading' | 'ready' | 'offline';
 
@@ -14,6 +15,8 @@ export interface AccountState {
   user: { email: string; name: string | null } | null;
   infiniteUnlocked: boolean;
   providers: { google: boolean; email: boolean };
+  /** Whether the AI referee is switched on server-side. */
+  referee: boolean;
   dev: boolean;
 }
 
@@ -27,6 +30,7 @@ let state: AccountState = {
   user: null,
   infiniteUnlocked: false,
   providers: { google: false, email: false },
+  referee: false,
   dev: false,
 };
 const listeners = new Set<(s: AccountState) => void>();
@@ -85,6 +89,7 @@ interface MeResponse {
   infiniteUnlocked: boolean;
   stats: SyncedStats | null;
   providers: AccountState['providers'];
+  referee?: boolean;
   dev: boolean;
 }
 
@@ -96,7 +101,7 @@ export async function refreshAccount(): Promise<void> {
     return;
   }
   const { user, infiniteUnlocked, providers, dev } = res.data;
-  setState({ status: 'ready', user, infiniteUnlocked, providers, dev });
+  setState({ status: 'ready', user, infiniteUnlocked, providers, referee: Boolean(res.data.referee), dev });
   if (user) await syncStatsNow();
 }
 
@@ -170,4 +175,29 @@ export async function confirmCheckout(sessionId: string): Promise<void> {
     jsonBody: { sessionId },
   });
   if (res.ok) setState({ infiniteUnlocked: res.data.infiniteUnlocked });
+}
+
+export async function dealInfiniteSet(
+  filter: InfiniteFilter
+): Promise<{ ok: true; set: InfiniteSet } | { ok: false; error: string; status: number }> {
+  const res = await api<{ set: InfiniteSet }>('/api/infinite/set', { method: 'POST', jsonBody: { filter } });
+  if (!res.ok) return { ok: false, error: res.error, status: res.status };
+  return { ok: true, set: res.data.set };
+}
+
+export type RefereeVerdict =
+  | { verdict: 'existing'; answerId: string }
+  | { verdict: 'new'; answer: Answer }
+  | { verdict: 'wrong'; message?: string }
+  | { verdict: 'unavailable' };
+
+/** Ask the AI referee about a guess that wasn't in the answer list. Never throws. */
+export async function askReferee(
+  categoryId: string,
+  guess: string,
+  mode: 'daily' | 'infinite'
+): Promise<RefereeVerdict> {
+  if (!state.referee) return { verdict: 'unavailable' };
+  const res = await api<RefereeVerdict>('/api/judge', { method: 'POST', jsonBody: { categoryId, guess, mode } });
+  return res.ok ? res.data : { verdict: 'unavailable' };
 }

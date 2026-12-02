@@ -1,7 +1,7 @@
 import { INFINITE_PRICE_LABEL } from '../config/monetization.ts';
 import type { AccountState } from '../account/client.ts';
-import { VI_CATEGORIES } from '../data/categories/gta6.ts';
 import { ALL_CATEGORIES } from '../data/editions/index.ts';
+import { INFINITE_ONLY_CATEGORIES } from '../data/categories/infinite.ts';
 
 const countAnswers = (cats: { answers: unknown[] }[]) => cats.reduce((n, c) => n + c.answers.length, 0);
 import {
@@ -71,24 +71,24 @@ export function renderInfinitePaywallScreen(opts: PaywallRenderOpts): string {
 
         <ul class="paywall-perks">
           <li>
-            <span class="perk-icon" aria-hidden="true">★</span>
+            <span class="perk-icon" aria-hidden="true">∞</span>
             <div>
-              <strong>GTA VI Only &amp; All GTA Modes</strong>
-              <span>Toggle freely between ${VI_CATEGORIES.length} Leonida-only categories (${countAnswers(VI_CATEGORIES)} cuts) and all ${ALL_CATEGORIES.length} series categories (${countAnswers(ALL_CATEGORIES)} cuts).</span>
+              <strong>Endless Sets of 5</strong>
+              <span>Deal set after set, played just like the daily, from ${ALL_CATEGORIES.length + INFINITE_ONLY_CATEGORIES.length}+ categories (${countAnswers([...ALL_CATEGORIES, ...INFINITE_ONLY_CATEGORIES])}+ answers), including ${INFINITE_ONLY_CATEGORIES.length} you'll never see in the free daily.</span>
             </div>
           </li>
           <li>
-            <span class="perk-icon" aria-hidden="true">∞</span>
+            <span class="perk-icon" aria-hidden="true">★</span>
             <div>
-              <strong>Endless 20s Streak Runs</strong>
-              <span>Chain consecutive prompts together with live score &amp; peak streak tracking.</span>
+              <strong>GTA VI Only or the Whole Series</strong>
+              <span>Stick to Leonida or mix in every GTA game. No category repeats until you've played the whole pool.</span>
             </div>
           </li>
           <li>
             <span class="perk-icon" aria-hidden="true">⚡</span>
             <div>
-              <strong>Anti-Repeat Deep-Cut Dealer</strong>
-              <span>Answers you already used in your current run lock out when a category returns, forcing deeper cuts.</span>
+              <strong>New Categories Every Day</strong>
+              <span>Fresh, fact-checked categories land daily, so the pool keeps growing.</span>
             </div>
           </li>
           <li>

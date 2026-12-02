@@ -14,6 +14,20 @@ export interface Env {
   STRIPE_WEBHOOK_SECRET?: string;
   /** "1" only for local `wrangler dev` / tests. Never set in production. */
   DEV_MODE?: string;
+  /** Google AI Studio key (free tier). Without it, AI features switch off gracefully. */
+  GEMINI_API_KEY?: string;
+  /** Model that judges guesses missing from an answer list. */
+  AI_JUDGE_MODEL?: string;
+  /** Model that writes new Infinite categories. */
+  AI_WRITER_MODEL?: string;
+  /** Model that fact-checks new categories with Google Search. */
+  AI_CHECKER_MODEL?: string;
+  /** New AI categories per day (cron). */
+  AI_DAILY_CATEGORIES?: string;
+  /** Max AI referee calls per day across all players (cached verdicts are free). */
+  AI_JUDGE_DAILY_CAP?: string;
+  /** Comma-separated emails allowed into /admin. */
+  ADMIN_EMAILS?: string;
 }
 
 export const SESSION_COOKIE = 'lsid';

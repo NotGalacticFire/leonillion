@@ -2,7 +2,8 @@ import type {
   Edition,
   IncomingChallenge,
   InfiniteBestStats,
-  InfiniteRunState,
+  InfiniteFilter,
+  InfiniteSet,
   PlayerStats,
   Prefs,
   RoundOutcome,
@@ -12,19 +13,21 @@ import type {
 } from '../types.ts';
 import { daysBetween } from '../data/editions/index.ts';
 import { scoreSheet } from './scoring.ts';
+import { sanitizeInfiniteStats } from './statsMerge.ts';
 
 const RUN_PREFIX = 'leonillion:v2:run:';
 const STATS_KEY = 'leonillion:v2:stats';
 const CHALLENGES_KEY = 'leonillion:v2:challenges';
 const PREFS_KEY = 'leonillion:v2:prefs';
-const INFINITE_STATS_KEY = 'leonillion:v2:inf_stats';
-const INFINITE_RUN_KEY = 'leonillion:v2:inf_run';
+const INFINITE_STATS_KEY = 'leonillion:v3:inf_stats';
+const INFINITE_SESSION_KEY = 'leonillion:v3:inf_session';
+const INFINITE_FILTER_KEY = 'leonillion:v3:inf_filter';
 const MAX_CHALLENGES = 20;
 
 const COOKIE_PREFS = 'leonillion_prefs';
 const COOKIE_RUN = 'leonillion_run';
 const COOKIE_STATS = 'leonillion_stats';
-const COOKIE_INF_STATS = 'leonillion_inf_stats';
+const COOKIE_INF_STATS = 'leonillion_inf_stats3';
 const ONE_YEAR_SEC = 31_536_000;
 const SEVEN_DAYS_SEC = 604_800;
 const MAX_COOKIE_EDITIONS = 15;
@@ -48,7 +51,10 @@ function notifyStatsChanged(): void {
  */
 export function clearLegacyInfinitePass(): void {
   removeLocal('leonillion:v2:infinite');
+  removeLocal('leonillion:v2:inf_run');
+  removeLocal('leonillion:v2:inf_stats');
   writeCookie('leonillion_infinite', '', 0);
+  writeCookie('leonillion_inf_stats', '', 0);
 }
 
 function readCookie(name: string): string | null {
@@ -495,52 +501,22 @@ export function savePrefs(prefs: Prefs): void {
 }
 
 /* ============================================================
-   Infinite Mode best stats & endless run storage (cookies + localStorage).
+   Infinite Mode: lifetime stats and the set currently being played.
    Whether Infinite is unlocked is decided by the account server, not stored here.
    ============================================================ */
 
 export function loadInfiniteBestStats(): InfiniteBestStats {
-  const parse = (raw: string | null): InfiniteBestStats | null => {
-    if (!raw) return null;
-    try {
-      const p = JSON.parse(raw) as Partial<InfiniteBestStats>;
-      if (p && typeof p.runsPlayed === 'number') {
-        return {
-          bestPoints: p.bestPoints ?? 0,
-          bestStreak: p.bestStreak ?? 0,
-          bestStars: p.bestStars ?? 0,
-          runsPlayed: p.runsPlayed ?? 0,
-        };
-      }
-    } catch {
-      // ignore
-    }
-    return null;
-  };
-
-  return (
-    parse(readLocal(INFINITE_STATS_KEY)) ??
-    parse(readCookie(COOKIE_INF_STATS)) ??
-    parse(memoryStore.get(INFINITE_STATS_KEY) ?? null) ?? {
-      bestPoints: 0,
-      bestStreak: 0,
-      bestStars: 0,
-      runsPlayed: 0,
-    }
-  );
-}
-
-export function recordInfiniteBestStats(run: InfiniteRunState): InfiniteBestStats {
-  const prev = loadInfiniteBestStats();
-  const next: InfiniteBestStats = {
-    bestPoints: Math.max(prev.bestPoints, run.totalPoints),
-    bestStreak: Math.max(prev.bestStreak, run.peakStreak),
-    bestStars: Math.max(prev.bestStars, run.totalStars),
-    runsPlayed: prev.runsPlayed + 1,
-  };
-  saveInfiniteBestStats(next);
-  notifyStatsChanged();
-  return next;
+  const raw =
+    readLocal(INFINITE_STATS_KEY) ??
+    readCookie(COOKIE_INF_STATS) ??
+    memoryStore.get(INFINITE_STATS_KEY) ??
+    null;
+  if (!raw) return sanitizeInfiniteStats(null);
+  try {
+    return sanitizeInfiniteStats(JSON.parse(raw));
+  } catch {
+    return sanitizeInfiniteStats(null);
+  }
 }
 
 export function saveInfiniteBestStats(stats: InfiniteBestStats): void {
@@ -549,26 +525,64 @@ export function saveInfiniteBestStats(stats: InfiniteBestStats): void {
   writeCookie(COOKIE_INF_STATS, json, ONE_YEAR_SEC);
 }
 
-export function loadInfiniteRun(): InfiniteRunState | null {
-  const raw = readLocal(INFINITE_RUN_KEY) ?? memoryStore.get(INFINITE_RUN_KEY) ?? null;
+/** Record one finished 5-prompt set. Call once per set. */
+export function recordInfiniteSet(score: number, stars: number): InfiniteBestStats {
+  const prev = loadInfiniteBestStats();
+  const next: InfiniteBestStats = {
+    bestSetScore: Math.max(prev.bestSetScore, score),
+    bestSetStars: Math.max(prev.bestSetStars, stars),
+    setsPlayed: prev.setsPlayed + 1,
+    totalPoints: prev.totalPoints + score,
+    totalStars: prev.totalStars + stars,
+  };
+  saveInfiniteBestStats(next);
+  notifyStatsChanged();
+  return next;
+}
+
+export interface InfiniteSession {
+  v: 2;
+  set: InfiniteSet;
+  run: RunState;
+  /** True once this set's result has been added to the lifetime stats. */
+  recorded: boolean;
+}
+
+export function loadInfiniteSession(): InfiniteSession | null {
+  const raw = readLocal(INFINITE_SESSION_KEY) ?? memoryStore.get(INFINITE_SESSION_KEY) ?? null;
   if (!raw) return null;
   try {
-    const p = JSON.parse(raw) as Partial<InfiniteRunState>;
+    const p = JSON.parse(raw) as Partial<InfiniteSession>;
     if (
       p &&
-      p.v === 1 &&
-      (p.filter === 'gta6' || p.filter === 'all') &&
-      typeof p.phase === 'string' &&
-      typeof p.categoryId === 'string'
+      p.v === 2 &&
+      p.set &&
+      Array.isArray(p.set.categories) &&
+      p.set.categories.length === 5 &&
+      p.run &&
+      p.run.editionId === `inf-${p.set.id}`
     ) {
-      return p as InfiniteRunState;
+      return p as InfiniteSession;
     }
   } catch {
-    // ignore
+    // ignore corrupt session
   }
   return null;
 }
 
-export function saveInfiniteRun(run: InfiniteRunState): void {
-  writeLocal(INFINITE_RUN_KEY, JSON.stringify(run));
+export function saveInfiniteSession(session: InfiniteSession): void {
+  writeLocal(INFINITE_SESSION_KEY, JSON.stringify(session));
+}
+
+export function clearInfiniteSession(): void {
+  removeLocal(INFINITE_SESSION_KEY);
+}
+
+export function loadInfiniteFilter(): InfiniteFilter {
+  const raw = readLocal(INFINITE_FILTER_KEY) ?? memoryStore.get(INFINITE_FILTER_KEY);
+  return raw === 'all' ? 'all' : 'gta6';
+}
+
+export function saveInfiniteFilter(filter: InfiniteFilter): void {
+  writeLocal(INFINITE_FILTER_KEY, filter);
 }

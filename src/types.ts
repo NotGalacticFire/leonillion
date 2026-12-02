@@ -81,38 +81,25 @@ export interface PlayerStats {
   completed: Record<string, (string | null)[]>;
 }
 
-export type InfinitePhase = 'ready' | 'answering' | 'reveal' | 'over';
-
-export interface InfiniteRunState {
-  v: 1;
-  filter: InfiniteFilter;
-  phase: InfinitePhase;
-  roundNumber: number;
-  categoryId: string;
-  deckQueue: string[];
-  usedAnswerIds: Record<string, string[]>;
-  deadline: number | null;
-  frozenRemainingMs: number;
-  lastGuess: string;
+export interface InfiniteBestStats {
+  /** Highest score in a single 5-prompt set (max 500). */
+  bestSetScore: number;
+  /** Most wanted stars earned in a single set (max 5). */
+  bestSetStars: number;
+  setsPlayed: number;
   totalPoints: number;
   totalStars: number;
-  currentStreak: number;
-  peakStreak: number;
-  roundsCleared: number;
-  lastRound: {
-    outcome: RoundOutcome;
-    answerId: string | null;
-    points: number;
-    star: 0 | 1;
-  } | null;
-  endReason: 'miss' | 'cashout' | null;
 }
 
-export interface InfiniteBestStats {
-  bestPoints: number;
-  bestStreak: number;
-  bestStars: number;
-  runsPlayed: number;
+/** One dealt Infinite set: five categories played like a daily dispatch. */
+export interface InfiniteSet {
+  id: string;
+  filter: InfiniteFilter;
+  /** 1-based count of sets this player has been dealt. */
+  number: number;
+  categories: Category[];
+  /** True when the player has seen every category in this pool and it reshuffled. */
+  reshuffled: boolean;
 }
 
 export interface IncomingChallenge {

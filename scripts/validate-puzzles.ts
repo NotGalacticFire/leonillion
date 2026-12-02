@@ -7,6 +7,7 @@ import {
   LAUNCH_DATE,
   LEGACY_EDITIONS,
 } from '../src/data/editions/index.ts';
+import { INFINITE_ONLY_CATEGORIES } from '../src/data/categories/infinite.ts';
 import { validateCategoryBank, validateEditions } from '../src/game/validate.ts';
 import type { Edition } from '../src/types.ts';
 
@@ -18,7 +19,7 @@ function addDays(iso: string, delta: number): string {
   ).padStart(2, '0')}`;
 }
 
-const bankReport = validateCategoryBank(ALL_CATEGORIES);
+const bankReport = validateCategoryBank([...ALL_CATEGORIES, ...INFINITE_ONLY_CATEGORIES]);
 
 const daily30: Edition[] = [];
 const viDaily30: Edition[] = [];
@@ -101,6 +102,7 @@ if (allErrors.length > 0) {
 }
 
 const totalAnswers = ALL_CATEGORIES.reduce((n, c) => n + c.answers.length, 0);
+const infAnswers = INFINITE_ONLY_CATEGORIES.reduce((n, c) => n + c.answers.length, 0);
 console.log(
-  `Puzzle validation passed: ${ALL_CATEGORIES.length} categories (${totalAnswers} answers), 30 All-GTA + 30 GTA-VI daily editions verified, ${allWarnings.length} warning(s).`
+  `Puzzle validation passed: ${ALL_CATEGORIES.length} daily categories (${totalAnswers} answers) + ${INFINITE_ONLY_CATEGORIES.length} Infinite-only (${infAnswers} answers), 30 All-GTA + 30 GTA-VI daily editions verified, ${allWarnings.length} warning(s).`
 );

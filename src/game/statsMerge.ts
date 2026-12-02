@@ -36,7 +36,7 @@ export function emptyDailyStats(): PlayerStats {
 }
 
 export function emptyInfiniteStats(): InfiniteBestStats {
-  return { bestPoints: 0, bestStreak: 0, bestStars: 0, runsPlayed: 0 };
+  return { bestSetScore: 0, bestSetStars: 0, setsPlayed: 0, totalPoints: 0, totalStars: 0 };
 }
 
 /** Coerce untrusted JSON (from the network or storage) into valid daily stats. */
@@ -75,10 +75,11 @@ export function sanitizeInfiniteStats(raw: unknown): InfiniteBestStats {
   if (!raw || typeof raw !== 'object') return emptyInfiniteStats();
   const r = raw as Record<string, unknown>;
   return {
-    bestPoints: nonNegInt(r.bestPoints),
-    bestStreak: nonNegInt(r.bestStreak),
-    bestStars: nonNegInt(r.bestStars),
-    runsPlayed: nonNegInt(r.runsPlayed),
+    bestSetScore: nonNegInt(r.bestSetScore, 500),
+    bestSetStars: nonNegInt(r.bestSetStars, 5),
+    setsPlayed: nonNegInt(r.setsPlayed),
+    totalPoints: nonNegInt(r.totalPoints),
+    totalStars: nonNegInt(r.totalStars),
   };
 }
 
@@ -144,11 +145,14 @@ export function mergeDailyStats(a: PlayerStats, b: PlayerStats): PlayerStats {
 }
 
 export function mergeInfiniteStats(a: InfiniteBestStats, b: InfiniteBestStats): InfiniteBestStats {
+  // Lifetime totals can't be summed across devices without double-counting the
+  // sets both already reported, so take the larger of each (same rule as daily).
   return {
-    bestPoints: Math.max(a.bestPoints, b.bestPoints),
-    bestStreak: Math.max(a.bestStreak, b.bestStreak),
-    bestStars: Math.max(a.bestStars, b.bestStars),
-    runsPlayed: Math.max(a.runsPlayed, b.runsPlayed),
+    bestSetScore: Math.max(a.bestSetScore, b.bestSetScore),
+    bestSetStars: Math.max(a.bestSetStars, b.bestSetStars),
+    setsPlayed: Math.max(a.setsPlayed, b.setsPlayed),
+    totalPoints: Math.max(a.totalPoints, b.totalPoints),
+    totalStars: Math.max(a.totalStars, b.totalStars),
   };
 }
 
