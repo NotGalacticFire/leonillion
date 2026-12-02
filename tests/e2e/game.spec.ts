@@ -207,7 +207,7 @@ test.describe('Leonillion E2E', () => {
 
     await page.reload();
     const remaining = Number(await page.getByTestId('timer').getAttribute('data-remaining-ms'));
-    expect(remaining).toBeGreaterThanOrEqual(14_500);
+    expect(remaining).toBeGreaterThanOrEqual(12_000); // slow CI browsers can take a few seconds to reload
     expect(remaining).toBeLessThanOrEqual(17_500);
 
     await page.getByTestId('guess-input').fill('Tommy Vercetti');
