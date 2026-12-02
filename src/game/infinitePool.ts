@@ -39,7 +39,9 @@ export function pickSet(
   seenOrder: readonly string[],
   filter: InfiniteFilter,
   rng: () => number = Math.random,
-  size = SET_SIZE
+  size = SET_SIZE,
+  /** Categories to deal last (e.g. in this week's daily dispatches). */
+  avoid: ReadonlySet<string> = new Set()
 ): PickResult {
   const candidates = poolForFilter(pool, filter);
   if (candidates.length === 0) return { ids: [], reshuffled: false };
@@ -48,7 +50,10 @@ export function pickSet(
   const unseen = candidates.filter((c) => !seen.has(c.id));
 
   if (unseen.length >= size) {
-    return { ids: shuffle(unseen, rng).slice(0, size).map((c) => c.id), reshuffled: false };
+    // Fresh categories first, then ones recently in the daily.
+    const preferred = shuffle(unseen.filter((c) => !avoid.has(c.id)), rng);
+    const later = shuffle(unseen.filter((c) => avoid.has(c.id)), rng);
+    return { ids: [...preferred, ...later].slice(0, size).map((c) => c.id), reshuffled: false };
   }
 
   // Not enough fresh categories: take every unseen one, then the ones seen longest ago.

@@ -174,19 +174,77 @@ function getCyclePlan(cycle: number): CyclePlan {
  * Deterministically build the 5-prompt All-GTA Daily Dispatch (`daily-YYYY-MM-DD`).
  * Contains 1 GTA VI–only category + 4 All-GTA series categories, zero consecutive-day repeats.
  */
-export function buildDailyEdition(dateStr: string): Edition {
-  const effectiveDate = dateStr < LAUNCH_DATE ? LAUNCH_DATE : dateStr;
-  const dayOffset = Math.max(0, daysBetween(LAUNCH_DATE, effectiveDate));
+/** Launch-era All-GTA schedule (used for dates before SCHEDULE_V2_FROM; never change it). */
+function legacyDailyCategories(dayOffset: number): Category[] {
   const cycle = Math.floor(dayOffset / 3);
   const slot = dayOffset % 3;
-
   const plan = getCyclePlan(cycle);
   const viCategory = plan.viOrder[slot];
   const seriesFour = plan.seriesBlocks[slot];
-
   const viInsertIdx = dayOffset === 0 ? 1 : 1 + (dayOffset % 3);
   const categories: Category[] = [...seriesFour];
   categories.splice(viInsertIdx, 0, viCategory);
+  return categories;
+}
+
+/**
+ * From this date on, both daily tracks come from ONE least-recently-used schedule: each day takes
+ * the categories that have gone longest unused (across both modes), and a category is never in
+ * the All GTA and GTA VI dispatches on the same day. Earlier dates keep the launch schedule.
+ */
+export const SCHEDULE_V2_FROM = '2026-12-03';
+
+interface DayPlan {
+  all: Category[];
+  vi: Category[];
+}
+const v2Plans: DayPlan[] = [];
+const v2LastUsed = new Map<string, number>();
+let v2Initialised = false;
+
+function v2Plan(date: string): DayPlan {
+  if (!v2Initialised) {
+    v2Initialised = true;
+    // Seed "last used" from the two launch-schedule days right before the switch.
+    for (const back of [2, 1]) {
+      const d = addDaysIso(SCHEDULE_V2_FROM, -back);
+      if (d < LAUNCH_DATE) continue;
+      const offset = daysBetween(LAUNCH_DATE, d);
+      for (const c of [...legacyDailyCategories(offset), ...getViDailyCategories(offset)]) {
+        v2LastUsed.set(c.id, offset);
+      }
+    }
+  }
+  const k = daysBetween(SCHEDULE_V2_FROM, date);
+  while (v2Plans.length <= k) {
+    const day = addDaysIso(SCHEDULE_V2_FROM, v2Plans.length);
+    const offset = daysBetween(LAUNCH_DATE, day);
+    const rng = mulberry32(Math.imul(offset + 7, 0x2c1b3c6d));
+    // Random tie-break, then oldest first (Array.sort is stable).
+    const byAge = (pool: Category[]) =>
+      shuffleWithRng(pool, rng).sort(
+        (a, b) => (v2LastUsed.get(a.id) ?? -1e9) - (v2LastUsed.get(b.id) ?? -1e9)
+      );
+    const vi = byAge(categoriesAvailableOn(VI_CATEGORIES, day));
+    const series = byAge(categoriesAvailableOn(SERIES_CATEGORIES, day));
+
+    const viDaily = shuffleWithRng(vi.slice(0, 5), rng);
+    const allVi = vi[5] ?? vi[vi.length - 1];
+    const allSeries = shuffleWithRng(series.slice(0, 4), rng);
+    const all = [...allSeries];
+    all.splice(1 + (offset % 3), 0, allVi);
+
+    for (const c of [...viDaily, ...all]) v2LastUsed.set(c.id, offset);
+    v2Plans.push({ all, vi: viDaily });
+  }
+  return v2Plans[k];
+}
+
+export function buildDailyEdition(dateStr: string): Edition {
+  const effectiveDate = dateStr < LAUNCH_DATE ? LAUNCH_DATE : dateStr;
+  const dayOffset = Math.max(0, daysBetween(LAUNCH_DATE, effectiveDate));
+  const categories =
+    effectiveDate >= SCHEDULE_V2_FROM ? v2Plan(effectiveDate).all : legacyDailyCategories(dayOffset);
 
   const number = dayOffset + 1;
   const title =
@@ -257,7 +315,8 @@ function getViDailyCategories(dayOffset: number): Category[] {
 export function buildViDailyEdition(dateStr: string): Edition {
   const effectiveDate = dateStr < LAUNCH_DATE ? LAUNCH_DATE : dateStr;
   const dayOffset = Math.max(0, daysBetween(LAUNCH_DATE, effectiveDate));
-  const categories = getViDailyCategories(dayOffset);
+  const categories =
+    effectiveDate >= SCHEDULE_V2_FROM ? v2Plan(effectiveDate).vi : getViDailyCategories(dayOffset);
   const number = dayOffset + 1;
   const title =
     number === 1 ? 'Leonida #001' : `Leonida #${String(number).padStart(3, '0')}`;

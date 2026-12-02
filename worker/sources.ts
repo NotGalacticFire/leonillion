@@ -111,3 +111,50 @@ export async function findListPages(suffix: string): Promise<string[]> {
 export function wikiUrl(title: string): string {
   return `https://gta.fandom.com/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
 }
+
+/**
+ * Evidence for the referee: GTA wiki search results for a guess, with the intro of the top
+ * pages. Lets the referee judge content newer than the model (e.g. GTA VI). Never throws.
+ */
+export async function wikiEvidence(guess: string, gameHint: string, maxPages = 2): Promise<string> {
+  const search = async (query: string): Promise<string[]> => {
+    const q = new URLSearchParams({
+      action: 'query', list: 'search', srsearch: query, srnamespace: '0', srlimit: '5', format: 'json', formatversion: '2',
+    });
+    try {
+      const res = await fetch(`https://gta.fandom.com/api.php?${q}`, {
+        headers: { 'user-agent': UA },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) return [];
+      const data = (await res.json()) as { query?: { search?: { title: string }[] } };
+      return (data.query?.search ?? []).map((r) => r.title);
+    } catch {
+      return [];
+    }
+  };
+  const intro = async (title: string): Promise<string> => {
+    const q = new URLSearchParams({
+      action: 'parse', page: title, prop: 'text', section: '0', format: 'json', formatversion: '2', redirects: '1',
+    });
+    try {
+      const res = await fetch(`https://gta.fandom.com/api.php?${q}`, {
+        headers: { 'user-agent': UA },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) return '';
+      const data = (await res.json()) as { parse?: { text?: string } };
+      return htmlToText(data.parse?.text ?? '').slice(0, 1200);
+    } catch {
+      return '';
+    }
+  };
+
+  const [withHint, plain] = await Promise.all([search(`${guess} ${gameHint}`), search(guess)]);
+  const titles = [...new Set([...withHint, ...plain])].filter((t) => !t.includes('/')).slice(0, maxPages);
+  const texts = await Promise.all(titles.map(intro));
+  return titles
+    .map((t, i) => (texts[i] ? `[${t}] ${texts[i]}` : ''))
+    .filter(Boolean)
+    .join('\n\n');
+}

@@ -1,5 +1,17 @@
 import type { InfiniteFilter, InfiniteSet } from '../src/types.ts';
 import { SET_SIZE, pickSet, poolForFilter } from '../src/game/infinitePool.ts';
+import { addDaysIso, buildDailyEdition, buildViDailyEdition } from '../src/data/editions/index.ts';
+
+/** Categories in the daily dispatches around today (any time zone), dealt last in Infinite. */
+function recentDailyIds(): Set<string> {
+  const today = new Date().toISOString().slice(0, 10);
+  const ids = new Set<string>();
+  for (let back = -1; back <= 3; back++) {
+    const day = addDaysIso(today, -back);
+    for (const c of [...buildDailyEdition(day).categories, ...buildViDailyEdition(day).categories]) ids.add(c.id);
+  }
+  return ids;
+}
 import type { User } from './auth.ts';
 import { loadCategories, loadInfinitePool } from './categories.ts';
 import { type Env, HttpError, json, nowSec, readJson } from './lib.ts';
@@ -23,7 +35,7 @@ export async function dealInfiniteSet(env: Env, req: Request, user: User): Promi
     .all<{ category_id: string }>();
   const seenOrder = seenRows.map((r) => r.category_id);
 
-  const { ids, reshuffled } = pickSet(pool, seenOrder, filter);
+  const { ids, reshuffled } = pickSet(pool, seenOrder, filter, Math.random, SET_SIZE, recentDailyIds());
   const categories = await loadCategories(env, ids, { includeExtras: true });
   const ordered = ids.map((id) => categories.get(id)).filter((c) => c !== undefined);
   if (ordered.length < SET_SIZE) throw new HttpError(500, 'Could not deal a full set. Try again.');

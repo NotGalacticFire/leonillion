@@ -55,4 +55,10 @@ describe('Infinite set dealing', () => {
     expect(reshuffled).toBe(true);
     expect(new Set(ids).size).toBe(5);
   });
+
+  it('deals categories recently in the daily last', () => {
+    const avoid = new Set(['s-0', 's-1', 's-2', 's-3', 's-4', 's-5', 's-6', 's-7', 's-8', 's-9', 's-10', 'vi-0', 'vi-1', 'vi-2']);
+    const { ids } = pickSet(pool, [], 'all', seededRng(5), 5, avoid);
+    expect(ids.every((id) => !avoid.has(id))).toBe(true);
+  });
 });
