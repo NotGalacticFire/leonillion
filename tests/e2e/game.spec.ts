@@ -22,6 +22,12 @@ async function assertNoHorizontalOverflow(page: import('@playwright/test').Page)
 }
 
 test.describe('Leonillion E2E', () => {
+  // Tests assert on specific daily dispatches, so run every page on launch day
+  // regardless of the real date (or the CI machine's time zone). Time still flows.
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date(`${LAUNCH_DATE}T12:00:00`) });
+  });
+
   test('1. First screen shows Leonillion branding, round 1, empty stars, single-line scoring, no leaks', async ({
     page,
   }, testInfo) => {
