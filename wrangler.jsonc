@@ -21,8 +21,7 @@
     {
       "binding": "DB",
       "database_name": "leonillion",
-      // Replace with the id printed by: npx wrangler d1 create leonillion
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "c9882383-8a4f-413c-88e3-9579ffba8de9",
       "migrations_dir": "migrations"
     }
   ],
