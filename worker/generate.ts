@@ -80,9 +80,14 @@ marked wrong, so the category must be a CLOSED set and your list must contain EV
 ${focus}
 
 You are given the text of a GTA wiki page. Build the category ONLY from facts in that text:
-every answer must appear in it, and every reveal must be a fact stated in it. Choose a slice of the
-page that makes a good closed set (e.g. one class of weapons, one gang's members, one district's
-businesses) rather than the whole page if the page is huge.
+every answer must appear in it, and every reveal must be a fact stated in it.
+
+CLOSED SET RULE (most important): the scope must be narrow enough that the page lists EVERY member,
+and your answers must include ALL of them. If the page has more than 25 of something, narrow it to
+one sub-group the page lists completely (one radio station's DJs, one weapon class, one gang's
+members, one chapter, one county's towns). Never write "any X in GTA VI" for a big group.
+Avoid story spoilers: no mission names from late in the story, endings, deaths or twists.
+Avoid mechanics/UI trivia and categories whose answers are generic words.
 
 Requirements:
 - A closed, well-documented set of 8 to 25 answers that fans can name several of from memory.
@@ -105,7 +110,8 @@ Be strict and rely ONLY on the reference text, not memory:
   the scope. If the text doesn't mention it, it is not valid.
 - reveal_ok is true only if the reference text supports the fact. Otherwise set reveal_ok false and
   give better_reveal: a short, specific fact taken from the text (or "" if there is none).
-- missing: answers the text clearly shows belong to the set but the list lacks (max 6).
+- missing: EVERY answer the text shows belongs to the scope but the list lacks (list up to 15).
+  Be thorough: a category is only fair if it lists every valid answer.
 - prompt_ok is false if the prompt is wrong, ambiguous, or not a closed set according to the text.`;
 
 const CHECK_SCHEMA = {
@@ -188,7 +194,7 @@ export function assembleCategory(
       reveal,
     });
   }
-  for (const m of (report.missing ?? []).slice(0, 6)) {
+  for (const m of (report.missing ?? []).slice(0, 3)) {
     const name = clean(m.name, 80);
     const answerId = slug(name);
     const fact = clean(m.fact, 200);
@@ -196,7 +202,7 @@ export function assembleCategory(
     usedIds.add(answerId);
     answers.push({ id: answerId, name, aliases: [], tier: 'deep-cut', reveal: fact });
   }
-  if ((report.missing ?? []).length > 6) return { error: 'too many missing answers: not a closed set' };
+  if ((report.missing ?? []).length > 3) return { error: 'too many missing answers: not a closed set' };
   if (answers.length < MIN_ANSWERS) return { error: `only ${answers.length} verified answers` };
 
   // Drop aliases that collide with another answer so the validator doesn't reject the whole thing.
@@ -255,33 +261,43 @@ export function maxAnswerOverlap(cat: Category, existing: Category[]): { ratio: 
   return best;
 }
 
+const MAX_USES_PER_PAGE = 3;
+const BIG_PAGE_CHARS = 12_000;
+
 async function existingPrompts(
   env: Env
-): Promise<{ keys: Set<string>; list: string[]; usedPages: Set<string>; all: Category[] }> {
+): Promise<{ keys: Set<string>; list: string[]; usedPages: Map<string, number>; all: Category[] }> {
   const { results } = await env.DB.prepare('SELECT json FROM ai_categories').all<{ json: string }>();
   const ai = results.map((r) => JSON.parse(r.json) as Category);
   const all = [...STATIC_CATEGORIES, ...ai];
   return {
     keys: new Set(all.map((c) => normalizeKey(c.prompt))),
     list: all.map((c) => `- (${c.era}) ${c.prompt}`),
-    usedPages: new Set(ai.flatMap((c) => c.sources)),
+    usedPages: ai.flatMap((c) => c.sources).reduce((m, url) => m.set(url, (m.get(url) ?? 0) + 1), new Map<string, number>()),
     all,
   };
 }
 
 /** Pick an unused GTA wiki list page for this era and fetch it. */
+/** Pick a GTA wiki list page for this era: unused pages first, then big pages used < 3 times. */
 async function pickSourcePage(
   era: CategoryEra,
-  usedPages: Set<string>
-): Promise<{ url: string; title: string; text: string } | null> {
+  usedPages: Map<string, number>
+): Promise<{ url: string; title: string; text: string; uses: number } | null> {
   const suffixes = [...GAME_PAGE_SUFFIXES[era]].sort(() => Math.random() - 0.5);
-  for (const suffix of suffixes.slice(0, 3)) {
-    const titles = (await findListPages(suffix)).filter((t) => !usedPages.has(wikiUrl(t)));
-    for (const title of titles.sort(() => Math.random() - 0.5).slice(0, 3)) {
-      const url = wikiUrl(title);
-      const [page] = await fetchSourceTexts([url], 1);
-      if (page && page.text.length > 1500) return { url, title, text: page.text };
-    }
+  const titles = [...new Set((await Promise.all(suffixes.slice(0, 3).map(findListPages))).flat())];
+  const shuffled = titles.sort(() => Math.random() - 0.5);
+  const ordered = [
+    ...shuffled.filter((t) => !usedPages.has(wikiUrl(t))),
+    ...shuffled.filter((t) => (usedPages.get(wikiUrl(t)) ?? 0) > 0 && (usedPages.get(wikiUrl(t)) ?? 0) < MAX_USES_PER_PAGE),
+  ];
+  for (const title of ordered.slice(0, 6)) {
+    const url = wikiUrl(title);
+    const uses = usedPages.get(url) ?? 0;
+    const [page] = await fetchSourceTexts([url], 1);
+    if (!page || page.text.length < 1500) continue;
+    if (uses > 0 && page.text.length < BIG_PAGE_CHARS) continue;
+    return { url, title, text: page.text, uses };
   }
   return null;
 }
@@ -292,7 +308,7 @@ export interface GenerateOutcome {
 }
 
 /** Write, fact-check and publish up to `count` new Infinite categories. */
-export async function generateCategories(env: Env, count?: number): Promise<GenerateOutcome> {
+export async function generateCategories(env: Env, count?: number, onlyEra?: CategoryEra): Promise<GenerateOutcome> {
   const target = Math.max(0, Math.min(10, count ?? (Number(env.AI_DAILY_CATEGORIES) || DEFAULT_PER_DAY)));
   const outcome: GenerateOutcome = { created: [], skipped: [] };
   if (!env.GEMINI_API_KEY || target === 0) {
@@ -304,20 +320,20 @@ export async function generateCategories(env: Env, count?: number): Promise<Gene
   const maxAttempts = target * 2;
   for (let attempt = 0; attempt < maxAttempts && outcome.created.length < target; attempt++) {
     // GTA VI has the smallest pool and the most demand, so 2 of every 3 are GTA VI.
-    const era: CategoryEra = outcome.created.length % 3 === 2 ? 'series' : 'gta6';
+    const era: CategoryEra = onlyEra ?? (outcome.created.length % 3 === 2 ? 'series' : 'gta6');
     try {
       const page = await pickSourcePage(era, existing.usedPages);
       if (!page) {
         outcome.skipped.push(`no unused ${era} wiki list page found`);
         continue;
       }
-      existing.usedPages.add(page.url);
+      existing.usedPages.set(page.url, page.uses + 1);
       const { data: draft, model: writerModel } = await geminiJsonFallback<DraftCategory>(
         env,
         env.AI_WRITER_MODEL || DEFAULT_WRITER_MODEL,
         {
         system: writerSystem(era),
-        input: `WIKI PAGE: ${page.title} (${page.url})\n${page.text}\n\nWrite ONE new category from this page. Do not repeat or overlap these existing prompts:\n${existing.list.join('\n')}`,
+        input: `WIKI PAGE: ${page.title} (${page.url})\n${page.text}\n\nWrite ONE new category from this page.${page.uses > 0 ? ' Other categories already use part of this page, so pick a DIFFERENT slice of it (a different class, group or area) with different answers.' : ''} Do not repeat or overlap these existing prompts:\n${existing.list.join('\n')}`,
         schema: DRAFT_SCHEMA,
         maxOutputTokens: 16384,
         thinkingLevel: 'low',

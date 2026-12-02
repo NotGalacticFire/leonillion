@@ -76,7 +76,7 @@ export async function fetchSourceTexts(urls: string[], max = 2): Promise<{ url: 
 }
 
 export const GAME_PAGE_SUFFIXES: Record<'gta6' | 'series', string[]> = {
-  gta6: ['GTA VI'],
+  gta6: ['GTA VI', 'Grand Theft Auto VI'],
   series: [
     'GTA V', 'GTA Online', 'GTA IV', 'GTA San Andreas', 'GTA Vice City', 'GTA III',
     'GTA Liberty City Stories', 'GTA Vice City Stories', 'GTA Chinatown Wars',

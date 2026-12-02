@@ -1,0 +1,1691 @@
+[
+  {
+    "id": "vi-supercars",
+    "era": "gta6",
+    "label": "Leonida Supercars",
+    "prompt": "Name a supercar in GTA VI.",
+    "scope": "GTA VI's supercar class as listed on the GTA wiki.",
+    "sources": [
+      "https://gta.fandom.com/wiki/Vehicles_in_GTA_VI"
+    ],
+    "missRevealId": "vitello",
+    "answers": [
+      {
+        "id": "96-infernus",
+        "name": "'96 Infernus",
+        "aliases": [
+          "infernus",
+          "96 infernus"
+        ],
+        "tier": "familiar",
+        "reveal": "The Infernus has been one of GTA's signature supercars since GTA III; Leonida gets a '96 model."
+      },
+      {
+        "id": "95-cheetah",
+        "name": "'95 Cheetah",
+        "aliases": [
+          "cheetah",
+          "95 cheetah"
+        ],
+        "tier": "familiar",
+        "reveal": "The Cheetah has been in the series since GTA III; GTA VI's is a '95 model."
+      },
+      {
+        "id": "itali-rsx",
+        "name": "Itali RSX",
+        "aliases": [
+          "itali"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Itali RSX returns from GTA Online for Leonida."
+      },
+      {
+        "id": "tempesta",
+        "name": "Tempesta",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Tempesta returns from GTA Online for Leonida."
+      },
+      {
+        "id": "zorrusso",
+        "name": "Zorrusso",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Zorrusso returns from GTA Online for Leonida."
+      },
+      {
+        "id": "furia",
+        "name": "Furia",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Furia returns from GTA Online for Leonida."
+      },
+      {
+        "id": "thrax",
+        "name": "Thrax",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Thrax returns from GTA Online for Leonida."
+      },
+      {
+        "id": "emerus",
+        "name": "Emerus",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Emerus returns from GTA Online for Leonida."
+      },
+      {
+        "id": "vitello",
+        "name": "Vitello",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The Vitello rounds out GTA VI's short supercar list on the GTA wiki."
+      }
+    ],
+    "addedOn": "2026-12-03"
+  },
+  {
+    "id": "vi-sports-cars",
+    "era": "gta6",
+    "label": "Leonida Sports Cars",
+    "prompt": "Name a sports car in GTA VI.",
+    "scope": "GTA VI's sports car class as listed on the GTA wiki.",
+    "sources": [
+      "https://gta.fandom.com/wiki/Vehicles_in_GTA_VI"
+    ],
+    "missRevealId": "growler",
+    "answers": [
+      {
+        "id": "banshee",
+        "name": "Banshee",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Banshee has been a GTA sports car since GTA III."
+      },
+      {
+        "id": "sultan",
+        "name": "Sultan",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Sultan has been a tuner favourite since GTA: San Andreas."
+      },
+      {
+        "id": "coquette",
+        "name": "Coquette",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Coquette, GTA's Corvette stand-in, has been around since GTA IV."
+      },
+      {
+        "id": "85-sentinel",
+        "name": "'85 Sentinel",
+        "aliases": [
+          "sentinel",
+          "85 sentinel"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Sentinel is one of GTA's oldest names, around since GTA III."
+      },
+      {
+        "id": "88-comet",
+        "name": "'88 Comet",
+        "aliases": [
+          "comet",
+          "88 comet"
+        ],
+        "tier": "fan-pick",
+        "reveal": "An '80s take on the Comet, a series staple since Vice City."
+      },
+      {
+        "id": "carbonizzare",
+        "name": "Carbonizzare",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Carbonizzare returns from GTA V."
+      },
+      {
+        "id": "schafter-v12",
+        "name": "Schafter V12",
+        "aliases": [
+          "schafter"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Schafter V12 returns from GTA Online for Leonida."
+      },
+      {
+        "id": "coquette-d10",
+        "name": "Coquette D10",
+        "aliases": [
+          "d10"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Coquette D10 returns from GTA Online for Leonida."
+      },
+      {
+        "id": "comet-s2",
+        "name": "Comet S2",
+        "aliases": [
+          "comet s 2"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Comet S2 returns from GTA Online for Leonida."
+      },
+      {
+        "id": "neon",
+        "name": "Neon",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Neon returns from GTA Online for Leonida."
+      },
+      {
+        "id": "64-mamba-gt",
+        "name": "'64 Mamba GT",
+        "aliases": [
+          "mamba",
+          "mamba gt",
+          "64 mamba"
+        ],
+        "tier": "deep-cut",
+        "reveal": "A '64 grand tourer on GTA VI's sports car list."
+      },
+      {
+        "id": "growler",
+        "name": "Growler",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The Growler returns from GTA Online for Leonida."
+      },
+      {
+        "id": "kit-car",
+        "name": "Kit Car",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The Kit Car is one of the oddest entries on GTA VI's sports car list."
+      }
+    ],
+    "addedOn": "2026-12-03"
+  },
+  {
+    "id": "vi-muscle-cars",
+    "era": "gta6",
+    "label": "Leonida Muscle",
+    "prompt": "Name a muscle car in GTA VI.",
+    "scope": "GTA VI's muscle car class as listed on the GTA wiki. Model years are optional.",
+    "sources": [
+      "https://gta.fandom.com/wiki/Vehicles_in_GTA_VI"
+    ],
+    "missRevealId": "59-devanity",
+    "answers": [
+      {
+        "id": "dominator",
+        "name": "Dominator",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Dominator has been GTA's Mustang stand-in since GTA IV."
+      },
+      {
+        "id": "68-stallion",
+        "name": "'68 Stallion",
+        "aliases": [
+          "stallion",
+          "68 stallion"
+        ],
+        "tier": "familiar",
+        "reveal": "The Stallion has been in the series since GTA III."
+      },
+      {
+        "id": "77-manana",
+        "name": "'77 Manana",
+        "aliases": [
+          "manana",
+          "77 manana"
+        ],
+        "tier": "familiar",
+        "reveal": "The Manana has been around since GTA III."
+      },
+      {
+        "id": "77-phoenix",
+        "name": "'77 Phoenix",
+        "aliases": [
+          "phoenix",
+          "77 phoenix"
+        ],
+        "tier": "familiar",
+        "reveal": "The Phoenix has been around since Vice City."
+      },
+      {
+        "id": "65-buccaneer",
+        "name": "'65 Buccaneer",
+        "aliases": [
+          "buccaneer",
+          "65 buccaneer"
+        ],
+        "tier": "familiar",
+        "reveal": "The Buccaneer has been cruising since GTA: San Andreas."
+      },
+      {
+        "id": "65-chino",
+        "name": "'65 Chino",
+        "aliases": [
+          "chino",
+          "65 chino"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Chino has been a lowrider favourite since GTA IV."
+      },
+      {
+        "id": "50-hermes",
+        "name": "'50 Hermes",
+        "aliases": [
+          "hermes",
+          "50 hermes"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Hermes has been around since Vice City."
+      },
+      {
+        "id": "72-picador",
+        "name": "'72 Picador",
+        "aliases": [
+          "picador",
+          "72 picador"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Picador car-pickup has been around since Vice City."
+      },
+      {
+        "id": "56-slamvan",
+        "name": "'56 Slamvan",
+        "aliases": [
+          "slamvan",
+          "56 slamvan",
+          "slam van"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Slamvan has been around since GTA: San Andreas."
+      },
+      {
+        "id": "55-stanier",
+        "name": "'55 Stanier",
+        "aliases": [
+          "stanier",
+          "55 stanier"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Stanier name returns from the HD-era games."
+      },
+      {
+        "id": "67-yosemite",
+        "name": "'67 Yosemite",
+        "aliases": [
+          "yosemite",
+          "67 yosemite"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Yosemite pickup has been around since GTA: San Andreas."
+      },
+      {
+        "id": "vigero-zx-convertible",
+        "name": "Vigero ZX Convertible",
+        "aliases": [
+          "vigero",
+          "vigero zx"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Vigero has been in the series since GTA IV."
+      },
+      {
+        "id": "dominator-gt",
+        "name": "Dominator GT",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Dominator GT returns from GTA Online for Leonida."
+      },
+      {
+        "id": "gauntlet-hellfire",
+        "name": "Gauntlet Hellfire",
+        "aliases": [
+          "hellfire"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Gauntlet Hellfire returns from GTA Online for Leonida."
+      },
+      {
+        "id": "gauntlet-custom",
+        "name": "Gauntlet Custom",
+        "aliases": [
+          "69 gauntlet custom"
+        ],
+        "tier": "deep-cut",
+        "reveal": "One of two Gauntlets on GTA VI's muscle car list."
+      },
+      {
+        "id": "72-tulip",
+        "name": "'72 Tulip",
+        "aliases": [
+          "tulip",
+          "72 tulip"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Tulip returns from GTA Online for Leonida."
+      },
+      {
+        "id": "74-vamos",
+        "name": "'74 Vamos",
+        "aliases": [
+          "vamos",
+          "74 vamos"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Vamos returns from GTA Online for Leonida."
+      },
+      {
+        "id": "dominator-asp",
+        "name": "Dominator ASP",
+        "aliases": [
+          "asp"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Dominator ASP returns from GTA Online for Leonida."
+      },
+      {
+        "id": "72-deviant",
+        "name": "'72 Deviant",
+        "aliases": [
+          "deviant",
+          "72 deviant"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Deviant returns from GTA Online for Leonida."
+      },
+      {
+        "id": "64-coquette",
+        "name": "'64 Coquette",
+        "aliases": [
+          "64 coquette",
+          "coquette"
+        ],
+        "tier": "deep-cut",
+        "reveal": "A '64 classic take on the Coquette, filed under muscle cars in GTA VI."
+      },
+      {
+        "id": "65-dominator",
+        "name": "'65 Dominator",
+        "aliases": [
+          "65 dominator"
+        ],
+        "tier": "deep-cut",
+        "reveal": "A '65 classic version of the Dominator, separate from the modern models."
+      },
+      {
+        "id": "70-ganado",
+        "name": "'70 Ganado",
+        "aliases": [
+          "ganado",
+          "70 ganado"
+        ],
+        "tier": "deep-cut",
+        "reveal": "A '70 classic on GTA VI's muscle car list."
+      },
+      {
+        "id": "55-bobcat-500",
+        "name": "'55 Bobcat 500",
+        "aliases": [
+          "bobcat",
+          "bobcat 500",
+          "55 bobcat"
+        ],
+        "tier": "deep-cut",
+        "reveal": "A '55 classic on GTA VI's muscle car list."
+      },
+      {
+        "id": "78-tulip-m-100",
+        "name": "'78 Tulip M-100",
+        "aliases": [
+          "tulip m100",
+          "tulip m 100",
+          "m100"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Tulip M-100 returns from GTA Online for Leonida."
+      },
+      {
+        "id": "59-devanity",
+        "name": "'59 Devanity",
+        "aliases": [
+          "devanity",
+          "59 devanity"
+        ],
+        "tier": "legendary",
+        "reveal": "The '59 Devanity is one of the deepest cuts on GTA VI's muscle car list."
+      },
+      {
+        "id": "67-transgressor",
+        "name": "'67 Transgressor",
+        "aliases": [
+          "transgressor",
+          "67 transgressor"
+        ],
+        "tier": "legendary",
+        "reveal": "The '67 Transgressor is one of the deepest cuts on GTA VI's muscle car list."
+      }
+    ],
+    "addedOn": "2026-12-03",
+    "outOfScope": [
+      {
+        "match": [
+          "gauntlet"
+        ],
+        "message": "Which Gauntlet? GTA VI has the Gauntlet Custom and the Gauntlet Hellfire."
+      }
+    ]
+  },
+  {
+    "id": "vi-bikes",
+    "era": "gta6",
+    "label": "Two Wheels in Leonida",
+    "prompt": "Name a motorcycle or bicycle in GTA VI.",
+    "scope": "GTA VI's Bikes class (motorcycles, quads and bicycles) as listed on the GTA wiki.",
+    "sources": [
+      "https://gta.fandom.com/wiki/Vehicles_in_GTA_VI"
+    ],
+    "missRevealId": "sovereign-107",
+    "answers": [
+      {
+        "id": "sanchez",
+        "name": "Sanchez",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Sanchez dirt bike has been in the series since Vice City."
+      },
+      {
+        "id": "bmx",
+        "name": "BMX",
+        "aliases": [
+          "bmx bike"
+        ],
+        "tier": "familiar",
+        "reveal": "The BMX has been around since GTA: San Andreas."
+      },
+      {
+        "id": "double-t",
+        "name": "Double-T",
+        "aliases": [
+          "double t",
+          "doublet"
+        ],
+        "tier": "familiar",
+        "reveal": "The Double-T sportbike has been around since GTA IV."
+      },
+      {
+        "id": "scorcher",
+        "name": "Scorcher",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Scorcher mountain bike returns from GTA V."
+      },
+      {
+        "id": "manchez",
+        "name": "Manchez",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Manchez dirt bike returns from GTA V."
+      },
+      {
+        "id": "cruiser",
+        "name": "Cruiser",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Cruiser bicycle returns from GTA V."
+      },
+      {
+        "id": "carbon-rs",
+        "name": "Carbon RS",
+        "aliases": [
+          "carbon"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Carbon RS returns from GTA V."
+      },
+      {
+        "id": "nightblade",
+        "name": "Nightblade",
+        "aliases": [
+          "night blade"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Nightblade returns from GTA Online for Leonida."
+      },
+      {
+        "id": "lectro",
+        "name": "Lectro",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Lectro returns from GTA Online for Leonida."
+      },
+      {
+        "id": "esskey",
+        "name": "Esskey",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Esskey returns from GTA Online for Leonida."
+      },
+      {
+        "id": "72-enduro",
+        "name": "'72 Enduro",
+        "aliases": [
+          "enduro",
+          "72 enduro"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Enduro returns from GTA Online for Leonida."
+      },
+      {
+        "id": "72-cliffhanger",
+        "name": "'72 Cliffhanger",
+        "aliases": [
+          "cliffhanger",
+          "72 cliffhanger"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Cliffhanger returns from GTA Online for Leonida."
+      },
+      {
+        "id": "fcr-1000",
+        "name": "FCR 1000",
+        "aliases": [
+          "fcr"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The FCR 1000 returns from GTA Online for Leonida."
+      },
+      {
+        "id": "zombie-bobber",
+        "name": "Zombie Bobber",
+        "aliases": [
+          "zombie",
+          "bobber"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Zombie Bobber returns from GTA Online for Leonida."
+      },
+      {
+        "id": "avarus-500",
+        "name": "Avarus 500",
+        "aliases": [
+          "avarus"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Avarus returns from GTA Online as a 500."
+      },
+      {
+        "id": "street-blazer",
+        "name": "Street Blazer",
+        "aliases": [
+          "blazer"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Street Blazer returns from GTA Online for Leonida."
+      },
+      {
+        "id": "verus",
+        "name": "Verus",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Verus returns from GTA Online for Leonida."
+      },
+      {
+        "id": "aerobike",
+        "name": "Aerobike",
+        "aliases": [
+          "aero bike"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Aerobike is on GTA VI's bike list."
+      },
+      {
+        "id": "alvino-v1",
+        "name": "Alvino V1",
+        "aliases": [
+          "alvino"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Alvino V1 is on GTA VI's bike list."
+      },
+      {
+        "id": "crusher",
+        "name": "Crusher",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Crusher is on GTA VI's bike list."
+      },
+      {
+        "id": "erode",
+        "name": "Erode",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Erode is on GTA VI's bike list."
+      },
+      {
+        "id": "fan-e",
+        "name": "FAN-E",
+        "aliases": [
+          "fan e",
+          "fane"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The FAN-E is on GTA VI's bike list."
+      },
+      {
+        "id": "lombike",
+        "name": "Lombike",
+        "aliases": [
+          "lom bike"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Lombike is on GTA VI's bike list."
+      },
+      {
+        "id": "pulsebike",
+        "name": "Pulsebike",
+        "aliases": [
+          "pulse bike"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Pulsebike is on GTA VI's bike list."
+      },
+      {
+        "id": "sfb-1000",
+        "name": "SFB 1000",
+        "aliases": [
+          "sfb"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The SFB 1000 is on GTA VI's bike list."
+      },
+      {
+        "id": "ragno",
+        "name": "Ragno",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Ragno is on GTA VI's bike list."
+      },
+      {
+        "id": "nimbe",
+        "name": "Nimbe",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The Nimbe is one of the deepest cuts on GTA VI's bike list."
+      },
+      {
+        "id": "aphid",
+        "name": "Aphid",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The Aphid is one of the deepest cuts on GTA VI's bike list."
+      },
+      {
+        "id": "sovereign-107",
+        "name": "Sovereign 107",
+        "aliases": [
+          "sovereign"
+        ],
+        "tier": "legendary",
+        "reveal": "The Sovereign 107 is one of the deepest cuts on GTA VI's bike list."
+      }
+    ],
+    "addedOn": "2026-12-03"
+  },
+  {
+    "id": "vi-aircraft",
+    "era": "gta6",
+    "label": "Leonida Skies",
+    "prompt": "Name a plane or helicopter in GTA VI.",
+    "scope": "GTA VI's aircraft class as listed on the GTA wiki (military aircraft excluded).",
+    "sources": [
+      "https://gta.fandom.com/wiki/Vehicles_in_GTA_VI"
+    ],
+    "missRevealId": "dodo",
+    "answers": [
+      {
+        "id": "buzzard",
+        "name": "Buzzard",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Buzzard attack chopper returns from GTA V."
+      },
+      {
+        "id": "maverick",
+        "name": "Maverick",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Maverick helicopter has been around since Vice City."
+      },
+      {
+        "id": "dodo",
+        "name": "Dodo",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Dodo has been around since GTA III, where it famously had clipped wings."
+      },
+      {
+        "id": "shamal",
+        "name": "Shamal",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Shamal business jet is a long-running series regular."
+      },
+      {
+        "id": "duster",
+        "name": "Duster",
+        "aliases": [
+          "crop duster"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Duster crop duster returns from GTA V."
+      },
+      {
+        "id": "sea-sparrow",
+        "name": "Sea Sparrow",
+        "aliases": [
+          "seasparrow"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Sea Sparrow floatplane-chopper has been around since Vice City."
+      },
+      {
+        "id": "supervolito",
+        "name": "SuperVolito",
+        "aliases": [
+          "super volito"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The SuperVolito luxury helicopter returns from GTA V."
+      },
+      {
+        "id": "swift",
+        "name": "Swift",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Swift helicopter returns from GTA V."
+      },
+      {
+        "id": "mammatus",
+        "name": "Mammatus",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Mammatus light aircraft returns from GTA V."
+      },
+      {
+        "id": "nimbus",
+        "name": "Nimbus",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Nimbus returns from GTA Online for Leonida."
+      },
+      {
+        "id": "volatus",
+        "name": "Volatus",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Volatus returns from GTA Online for Leonida."
+      },
+      {
+        "id": "streamer-216-c",
+        "name": "Streamer 216-C",
+        "aliases": [
+          "streamer",
+          "streamer 216"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The Streamer 216-C is on GTA VI's aircraft list."
+      },
+      {
+        "id": "mallard",
+        "name": "Mallard",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Mallard is on GTA VI's aircraft list."
+      },
+      {
+        "id": "300-h",
+        "name": "300-H",
+        "aliases": [
+          "300h"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The 300-H is on GTA VI's aircraft list."
+      },
+      {
+        "id": "015a",
+        "name": "015A",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The 015A is one of the deepest cuts on GTA VI's aircraft list."
+      },
+      {
+        "id": "020",
+        "name": "020",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The 020 is one of the deepest cuts on GTA VI's aircraft list."
+      }
+    ],
+    "addedOn": "2026-12-03",
+    "outOfScope": [
+      {
+        "match": [
+          "lazer",
+          "valkyrie",
+          "cargobob",
+          "p 996 lazer"
+        ],
+        "message": "That one is filed under military vehicles in GTA VI."
+      }
+    ]
+  },
+  {
+    "id": "vi-military-vehicles",
+    "era": "gta6",
+    "label": "Fort Zancudo Wishlist",
+    "prompt": "Name a military vehicle in GTA VI.",
+    "scope": "GTA VI's military vehicle class as listed on the GTA wiki.",
+    "sources": [
+      "https://gta.fandom.com/wiki/Vehicles_in_GTA_VI"
+    ],
+    "missRevealId": "ridgway",
+    "answers": [
+      {
+        "id": "rhino-tank",
+        "name": "Rhino Tank",
+        "aliases": [
+          "rhino",
+          "tank"
+        ],
+        "tier": "familiar",
+        "reveal": "The Rhino tank has rolled through the series since GTA III."
+      },
+      {
+        "id": "cargobob",
+        "name": "Cargobob",
+        "aliases": [
+          "cargo bob"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Cargobob heavy-lift chopper has been around since GTA: San Andreas."
+      },
+      {
+        "id": "p-996-lazer",
+        "name": "P-996 LAZER",
+        "aliases": [
+          "lazer",
+          "p996 lazer",
+          "p 996"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The P-996 LAZER fighter jet returns from GTA V."
+      },
+      {
+        "id": "valkyrie",
+        "name": "Valkyrie",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Valkyrie gunship returns from GTA V."
+      },
+      {
+        "id": "apc",
+        "name": "APC",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The APC returns from GTA Online for Leonida."
+      },
+      {
+        "id": "brigade",
+        "name": "Brigade",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Brigade is on GTA VI's military vehicle list."
+      },
+      {
+        "id": "ridgway",
+        "name": "Ridgway",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The Ridgway is the deepest cut on GTA VI's military vehicle list."
+      }
+    ],
+    "addedOn": "2026-12-03"
+  },
+  {
+    "id": "vi-melee-weapons",
+    "era": "gta6",
+    "label": "Up Close in Leonida",
+    "prompt": "Name a melee weapon in GTA VI.",
+    "scope": "GTA VI's melee weapons as listed on the GTA wiki.",
+    "sources": [
+      "https://gta.fandom.com/wiki/Weapons_in_GTA_VI"
+    ],
+    "missRevealId": "mini-putter",
+    "answers": [
+      {
+        "id": "baseball-bat",
+        "name": "Baseball Bat",
+        "aliases": [
+          "bat"
+        ],
+        "tier": "familiar",
+        "reveal": "The baseball bat has been a GTA melee staple since GTA III."
+      },
+      {
+        "id": "knife",
+        "name": "Knife",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "crowbar",
+        "name": "Crowbar",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The crowbar is one of GTA VI's melee weapons."
+      },
+      {
+        "id": "golf-club",
+        "name": "Golf Club",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "GTA VI has five golf-club weapons: driver, iron, wedge, putter and mini putter, plus the plain golf club."
+      },
+      {
+        "id": "hammer",
+        "name": "Hammer",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "GTA VI has three hammers: hammer, claw hammer and club hammer."
+      },
+      {
+        "id": "machete",
+        "name": "Machete",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The machete is one of GTA VI's melee weapons."
+      },
+      {
+        "id": "brass-knuckles",
+        "name": "Brass Knuckles",
+        "aliases": [
+          "knuckles",
+          "knuckle dusters"
+        ],
+        "tier": "familiar",
+        "reveal": "Brass knuckles have been around since Vice City."
+      },
+      {
+        "id": "baton",
+        "name": "Baton",
+        "aliases": [
+          "nightstick"
+        ],
+        "tier": "familiar",
+        "reveal": "The baton is one of GTA VI's melee weapons."
+      },
+      {
+        "id": "pool-cue",
+        "name": "Pool Cue",
+        "aliases": [
+          "cue"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The pool cue is one of GTA VI's melee weapons."
+      },
+      {
+        "id": "sledgehammer",
+        "name": "Sledgehammer",
+        "aliases": [
+          "sledge"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The sledgehammer is one of GTA VI's melee weapons."
+      },
+      {
+        "id": "switchblade",
+        "name": "Switchblade",
+        "aliases": [
+          "switch blade"
+        ],
+        "tier": "fan-pick",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "shovel",
+        "name": "Shovel",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "GTA VI lets you swing both a shovel and a spade."
+      },
+      {
+        "id": "wrench",
+        "name": "Wrench",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "GTA VI has three wrenches: wrench, pipe wrench and torque wrench."
+      },
+      {
+        "id": "pipe-wrench",
+        "name": "Pipe Wrench",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "GTA VI has three wrenches: wrench, pipe wrench and torque wrench."
+      },
+      {
+        "id": "cleaver",
+        "name": "Cleaver",
+        "aliases": [
+          "meat cleaver"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The cleaver is one of GTA VI's melee weapons."
+      },
+      {
+        "id": "combat-knife",
+        "name": "Combat Knife",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "hunting-knife",
+        "name": "Hunting Knife",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "tennis-racket",
+        "name": "Tennis Racket",
+        "aliases": [
+          "racket",
+          "tennis racquet"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The tennis racket is one of GTA VI's melee weapons."
+      },
+      {
+        "id": "pipe",
+        "name": "Pipe",
+        "aliases": [
+          "lead pipe"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The pipe is one of GTA VI's melee weapons."
+      },
+      {
+        "id": "aluminum-bat",
+        "name": "Aluminum Bat",
+        "aliases": [
+          "aluminium bat",
+          "metal bat"
+        ],
+        "tier": "fan-pick",
+        "reveal": "GTA VI has both a baseball bat and an aluminum bat."
+      },
+      {
+        "id": "claw-hammer",
+        "name": "Claw Hammer",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has three hammers: hammer, claw hammer and club hammer."
+      },
+      {
+        "id": "club-hammer",
+        "name": "Club Hammer",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has three hammers: hammer, claw hammer and club hammer."
+      },
+      {
+        "id": "chefs-knife",
+        "name": "Chef's Knife",
+        "aliases": [
+          "chef knife",
+          "chefs knife"
+        ],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "fillet-knife",
+        "name": "Fillet Knife",
+        "aliases": [
+          "filet knife"
+        ],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "diving-knife",
+        "name": "Diving Knife",
+        "aliases": [
+          "dive knife"
+        ],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "survival-knife",
+        "name": "Survival Knife",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "mallet",
+        "name": "Mallet",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The mallet is one of GTA VI's melee weapons."
+      },
+      {
+        "id": "spade",
+        "name": "Spade",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "GTA VI lets you swing both a shovel and a spade."
+      },
+      {
+        "id": "putter",
+        "name": "Putter",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has five golf-club weapons: driver, iron, wedge, putter and mini putter, plus the plain golf club."
+      },
+      {
+        "id": "driver",
+        "name": "Driver",
+        "aliases": [
+          "golf driver"
+        ],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has five golf-club weapons: driver, iron, wedge, putter and mini putter, plus the plain golf club."
+      },
+      {
+        "id": "iron",
+        "name": "Iron",
+        "aliases": [
+          "golf iron"
+        ],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has five golf-club weapons: driver, iron, wedge, putter and mini putter, plus the plain golf club."
+      },
+      {
+        "id": "wedge",
+        "name": "Wedge",
+        "aliases": [
+          "golf wedge"
+        ],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has five golf-club weapons: driver, iron, wedge, putter and mini putter, plus the plain golf club."
+      },
+      {
+        "id": "torque-wrench",
+        "name": "Torque Wrench",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "GTA VI has three wrenches: wrench, pipe wrench and torque wrench."
+      },
+      {
+        "id": "bushcraft-knife",
+        "name": "Bushcraft Knife",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "edc-knife",
+        "name": "EDC Knife",
+        "aliases": [
+          "edc"
+        ],
+        "tier": "legendary",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "vegetable-knife",
+        "name": "Vegetable Knife",
+        "aliases": [
+          "veg knife"
+        ],
+        "tier": "legendary",
+        "reveal": "GTA VI has about a dozen different knives, from the switchblade to the fillet knife."
+      },
+      {
+        "id": "mini-putter",
+        "name": "Mini Putter",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "GTA VI has five golf-club weapons: driver, iron, wedge, putter and mini putter, plus the plain golf club."
+      }
+    ],
+    "addedOn": "2026-12-03"
+  },
+  {
+    "id": "vi-gun-makers",
+    "era": "gta6",
+    "label": "Leonida Arms Dealers",
+    "prompt": "Name a firearm manufacturer in GTA VI.",
+    "scope": "Brands that make guns, launchers or stun guns in GTA VI, per the GTA wiki's weapon list.",
+    "sources": [
+      "https://gta.fandom.com/wiki/Weapons_in_GTA_VI"
+    ],
+    "missRevealId": "zhang-wu",
+    "answers": [
+      {
+        "id": "vom-feuer",
+        "name": "Vom Feuer",
+        "aliases": [
+          "vomfeuer"
+        ],
+        "tier": "familiar",
+        "reveal": "Vom Feuer returns from GTA V; in GTA VI it makes the VF5 SMGs and the VF-G1 rifle."
+      },
+      {
+        "id": "shrewsbury",
+        "name": "Shrewsbury",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Shrewsbury returns from GTA V; in GTA VI it makes the Drifter and Hobo shotguns and two sniper rifles."
+      },
+      {
+        "id": "hawk-little",
+        "name": "Hawk & Little",
+        "aliases": [
+          "hawk and little"
+        ],
+        "tier": "familiar",
+        "reveal": "Hawk & Little returns from GTA V; in GTA VI it makes the .38 and Morgan revolvers and the Mediator rifle."
+      },
+      {
+        "id": "coil",
+        "name": "Coil",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Coil makes the Coil Shocker in GTA VI."
+      },
+      {
+        "id": "girardi",
+        "name": "Girardi",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Girardi makes the ES9 and ES18 pistols plus the AZ1200, Super400 and Verro shotguns."
+      },
+      {
+        "id": "kozlov",
+        "name": "Kozlov",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Kozlov makes the KVGA-12 shotgun and the Hind and KZ-59 assault rifles."
+      },
+      {
+        "id": "duke",
+        "name": "Duke",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Duke makes the Duke 1922 pistol, the Mustang .357 revolver and the Duke 556 rifle."
+      },
+      {
+        "id": "wortham",
+        "name": "Wortham",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Wortham makes the WCR1 revolver, the W-10 SMG and the W-14 and W-22 tactical rifles."
+      },
+      {
+        "id": "fairview",
+        "name": "Fairview",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Fairview makes the Kalinga .50 pistol and the FF-50 and FF-SR sniper rifles."
+      },
+      {
+        "id": "schlamm",
+        "name": "Schlamm",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Schlamm makes the DRX pistol and the DW-9 submachine gun."
+      },
+      {
+        "id": "scorpio",
+        "name": "Scorpio",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "Scorpio makes the Nipper .38 pistol and the Akulus revolver."
+      },
+      {
+        "id": "klose",
+        "name": "Klose",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Klose makes the K17 and K17 MCD pistols."
+      },
+      {
+        "id": "hillinger",
+        "name": "Hillinger",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Hillinger makes the Heathen rifle, the M306 tactical rifles and the Boomer launcher."
+      },
+      {
+        "id": "mason-keen",
+        "name": "Mason & Keen",
+        "aliases": [
+          "mason and keen"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Mason & Keen makes the Longshot and Shortstraw shotguns."
+      },
+      {
+        "id": "fortune-son",
+        "name": "Fortune & Son",
+        "aliases": [
+          "fortune and son",
+          "fortune and sons"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Fortune & Son makes the Gorse 425 and Moreland 850 shotguns and the Laird 350 sniper."
+      },
+      {
+        "id": "goodwin",
+        "name": "Goodwin",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "Goodwin makes the Comshot 12 shotgun and the LMG 6 machine gun."
+      },
+      {
+        "id": "adb",
+        "name": "AdB",
+        "aliases": [
+          "a d b"
+        ],
+        "tier": "deep-cut",
+        "reveal": "AdB makes the PD-90 SMG, the FRA rifle and the M350 machine gun."
+      },
+      {
+        "id": "bzi",
+        "name": "BZI",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "BZI makes the Vatra submachine gun."
+      },
+      {
+        "id": "deever-tech",
+        "name": "Deever Tech",
+        "aliases": [
+          "deever"
+        ],
+        "tier": "deep-cut",
+        "reveal": "Deever Tech makes the DSG submachine gun and the GLR40 grenade launcher."
+      },
+      {
+        "id": "zhang-wu",
+        "name": "Zhang Wu",
+        "aliases": [
+          "zhangwu"
+        ],
+        "tier": "legendary",
+        "reveal": "Zhang Wu makes the Type 9 submachine gun."
+      },
+      {
+        "id": "arras",
+        "name": "Arras",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "Arras makes the Bullhead and Flasher launchers."
+      },
+      {
+        "id": "hauners",
+        "name": "Hauners",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "Hauners makes the H-AT launcher."
+      }
+    ],
+    "addedOn": "2026-12-03"
+  },
+  {
+    "id": "vi-watercraft",
+    "era": "gta6",
+    "label": "On the Water",
+    "prompt": "Name a boat or other watercraft in GTA VI.",
+    "scope": "GTA VI's watercraft class as listed on the GTA wiki.",
+    "sources": [
+      "https://gta.fandom.com/wiki/Vehicles_in_GTA_VI"
+    ],
+    "missRevealId": "yakuruna",
+    "answers": [
+      {
+        "id": "seashark",
+        "name": "Seashark",
+        "aliases": [
+          "jet ski",
+          "jetski"
+        ],
+        "tier": "familiar",
+        "reveal": "The Seashark jet ski returns from GTA V."
+      },
+      {
+        "id": "squalo",
+        "name": "Squalo",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Squalo speedboat has been around since Vice City."
+      },
+      {
+        "id": "marquis",
+        "name": "Marquis",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "The Marquis sailboat has been a series fixture since Vice City."
+      },
+      {
+        "id": "kayak",
+        "name": "Kayak",
+        "aliases": [],
+        "tier": "familiar",
+        "reveal": "Yes, you can paddle a kayak in GTA VI."
+      },
+      {
+        "id": "tao",
+        "name": "Tao",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Tao is on GTA VI's watercraft list."
+      },
+      {
+        "id": "sea-enchantress",
+        "name": "Sea Enchantress",
+        "aliases": [
+          "enchantress"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Sea Enchantress is on GTA VI's watercraft list."
+      },
+      {
+        "id": "pontoon",
+        "name": "Pontoon",
+        "aliases": [
+          "pontoon boat"
+        ],
+        "tier": "fan-pick",
+        "reveal": "A pontoon boat is on GTA VI's watercraft list."
+      },
+      {
+        "id": "airgator",
+        "name": "Airgator",
+        "aliases": [
+          "air gator"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Airgator is on GTA VI's watercraft list."
+      },
+      {
+        "id": "seacab",
+        "name": "Seacab",
+        "aliases": [
+          "sea cab"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Seacab is on GTA VI's watercraft list."
+      },
+      {
+        "id": "fortune",
+        "name": "Fortune",
+        "aliases": [],
+        "tier": "fan-pick",
+        "reveal": "The Fortune is on GTA VI's watercraft list."
+      },
+      {
+        "id": "flatdeck",
+        "name": "Flatdeck",
+        "aliases": [
+          "flat deck"
+        ],
+        "tier": "fan-pick",
+        "reveal": "The Flatdeck is on GTA VI's watercraft list."
+      },
+      {
+        "id": "700-gt",
+        "name": "700 GT",
+        "aliases": [
+          "700gt"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The 700 GT is on GTA VI's watercraft list."
+      },
+      {
+        "id": "azure",
+        "name": "Azure",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Azure is on GTA VI's watercraft list."
+      },
+      {
+        "id": "bombora",
+        "name": "Bombora",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Bombora is on GTA VI's watercraft list."
+      },
+      {
+        "id": "calder",
+        "name": "Calder",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Calder is on GTA VI's watercraft list."
+      },
+      {
+        "id": "clarion",
+        "name": "Clarion",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Clarion is on GTA VI's watercraft list."
+      },
+      {
+        "id": "como",
+        "name": "Como",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Como is on GTA VI's watercraft list."
+      },
+      {
+        "id": "crake",
+        "name": "Crake",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Crake is on GTA VI's watercraft list."
+      },
+      {
+        "id": "cretacean",
+        "name": "Cretacean",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Cretacean is on GTA VI's watercraft list."
+      },
+      {
+        "id": "dibnah",
+        "name": "Dibnah",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Dibnah is on GTA VI's watercraft list."
+      },
+      {
+        "id": "hemming",
+        "name": "Hemming",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Hemming is on GTA VI's watercraft list."
+      },
+      {
+        "id": "l20s",
+        "name": "L20S",
+        "aliases": [
+          "l20"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The L20S is on GTA VI's watercraft list."
+      },
+      {
+        "id": "l35p",
+        "name": "L35P",
+        "aliases": [
+          "l35"
+        ],
+        "tier": "deep-cut",
+        "reveal": "The L35P is on GTA VI's watercraft list."
+      },
+      {
+        "id": "nepa",
+        "name": "Nepa",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Nepa is on GTA VI's watercraft list."
+      },
+      {
+        "id": "rhode",
+        "name": "Rhode",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Rhode is on GTA VI's watercraft list."
+      },
+      {
+        "id": "sedna",
+        "name": "Sedna",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Sedna is on GTA VI's watercraft list."
+      },
+      {
+        "id": "shasa",
+        "name": "Shasa",
+        "aliases": [],
+        "tier": "deep-cut",
+        "reveal": "The Shasa is on GTA VI's watercraft list."
+      },
+      {
+        "id": "torlan",
+        "name": "Torlan",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The Torlan is one of the deepest cuts on GTA VI's watercraft list."
+      },
+      {
+        "id": "yakuruna",
+        "name": "Yakuruna",
+        "aliases": [],
+        "tier": "legendary",
+        "reveal": "The Yakuruna is one of the deepest cuts on GTA VI's watercraft list."
+      }
+    ],
+    "addedOn": "2026-12-03"
+  }
+]

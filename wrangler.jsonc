@@ -32,7 +32,7 @@
     // Free-tier Gemini models (https://aistudio.google.com/docs/pricing), tried left to right
     // when one is busy or rate-limited. Change here to switch.
     "AI_JUDGE_MODEL": "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash",
-    "AI_WRITER_MODEL": "gemini-3.8-flash,gemini-4-hydrogen,gemini-3.6-flash,gemini-3-flash-preview",
+    "AI_WRITER_MODEL": "gemini-3.8-flash,gemini-4-hydrogen,gemini-3.6-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite",
     // Checks every answer against the cited GTA wiki pages (fetched by the Worker, free).
     "AI_CHECKER_MODEL": "gemini-3.5-flash-lite,gemini-3.1-flash-lite",
     "AI_DAILY_CATEGORIES": "3",

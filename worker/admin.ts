@@ -65,7 +65,8 @@ export async function adminDeleteAnswer(env: Env, req: Request): Promise<Respons
 
 /** POST /api/admin/generate {count}: run the AI writer now instead of waiting for the cron. */
 export async function adminGenerate(env: Env, req: Request): Promise<Response> {
-  const body = await readJson<{ count?: unknown }>(req);
-  const count = Math.max(1, Math.min(5, Number(body.count) || 1));
-  return json(await generateCategories(env, count));
+  const body = await readJson<{ count?: unknown; era?: unknown }>(req);
+  const count = Math.max(1, Math.min(10, Number(body.count) || 1));
+  const era = body.era === 'gta6' || body.era === 'series' ? body.era : undefined;
+  return json(await generateCategories(env, count, era));
 }
