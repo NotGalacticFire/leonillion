@@ -2698,3 +2698,19 @@ body {
   font-style: italic;
 }
 
+
+/* Static description for crawlers; replaced by the game as soon as it starts. */
+.seo-fallback {
+  position: relative;
+  max-width: 640px;
+  margin: 18vh auto 0;
+  padding: 0 22px;
+  color: var(--cream-paper);
+  font-family: var(--font-ui);
+  line-height: 1.5;
+}
+.seo-fallback h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
