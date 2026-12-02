@@ -3,11 +3,11 @@ import { matchGuess } from '../src/game/match.ts';
 import { normalizeKey } from '../src/game/normalize.ts';
 import { getSessionUser } from './auth.ts';
 import { isStaticCategory, loadCategories } from './categories.ts';
-import { AiUnavailable, aiEnabled, geminiJson } from './gemini.ts';
+import { AiUnavailable, aiEnabled, geminiJsonFallback } from './gemini.ts';
 import { type Env, HttpError, json, nowSec, readJson, sha256Hex } from './lib.ts';
 import { hasInfinite } from './stripe.ts';
 
-const DEFAULT_JUDGE_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_JUDGE_MODEL = 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash';
 const DEFAULT_DAILY_CAP = 400;
 const PER_IP_DAILY_CAP = 60;
 const MIN_CONFIDENCE_EXISTING = 0.7;
@@ -35,7 +35,7 @@ const VERDICT_SCHEMA = {
     answer_id: { type: 'string', description: 'For "existing": the id of the matching listed answer.' },
     canonical_name: { type: 'string', description: 'For "new": the official name of the valid answer.' },
     confidence: { type: 'number', description: 'How sure you are, from 0 to 1.' },
-    explanation: { type: 'string', description: 'One short sentence. For "new", a true fact about the answer.' },
+    explanation: { type: 'string', description: 'One short sentence explaining the verdict.' },
   },
   required: ['verdict', 'confidence', 'explanation'],
 };
@@ -48,7 +48,7 @@ A player typed a guess for a prompt. The guess did not exactly match the answer 
   surname, alternate spelling, abbreviation, translation or minor misspelling). Give its answer_id.
 - "new": the guess is a genuinely correct answer to the prompt, within the scope, that is
   missing from the list, and you are certain it exists in official GTA content. Give its
-  official canonical_name and a short true fact as the explanation.
+  official canonical_name.
 - "wrong": anything else: incorrect, out of scope, too vague, could match several answers,
   a different game's version when the prompt names a game, made up, or not a real attempt.
 
@@ -113,7 +113,8 @@ export function interpretVerdict(
       return { verdict: 'wrong', message: "Good shout, but it isn't on today's sheet." };
     }
     const aliases = normalizeKey(guess) !== normalizeKey(name) ? [guess.trim().slice(0, 60)] : [];
-    const reveal = (raw.explanation ?? '').trim().slice(0, 200) || 'Accepted by the referee.';
+    // The referee doesn't search the web, so don't present its explanation as a fact.
+    const reveal = 'A valid answer that was missing from the original list, accepted by the referee.';
     return {
       verdict: 'create',
       answer: { id: `x-${slug(name)}`, name, aliases, tier: 'fan-pick', reveal },
@@ -132,16 +133,17 @@ export async function judgeGuess(env: Env, req: Request): Promise<Response> {
   }
 
   const infinite = body.mode === 'infinite';
-  let allowNew = false;
   if (infinite) {
     const user = await getSessionUser(env, req);
-    allowNew = Boolean(user && (await hasInfinite(env, user.id)));
-    if (!allowNew) throw new HttpError(403, 'Unlock Infinite Mode first.');
+    if (!user || !(await hasInfinite(env, user.id))) throw new HttpError(403, 'Unlock Infinite Mode first.');
   } else if (!isStaticCategory(categoryId)) {
     throw new HttpError(404, 'Unknown category.');
   }
+  // Valid answers missing from a list are accepted in both modes. Accepted answers are
+  // shared with every player (see /api/extras), so daily scores and challenge links agree.
+  const allowNew = true;
 
-  const cat = (await loadCategories(env, [categoryId], { includeExtras: infinite, includeRemoved: true })).get(
+  const cat = (await loadCategories(env, [categoryId], { includeExtras: true, includeRemoved: true })).get(
     categoryId
   );
   if (!cat) throw new HttpError(404, 'Unknown category.');
@@ -168,15 +170,14 @@ export async function judgeGuess(env: Env, req: Request): Promise<Response> {
       return json({ verdict: 'unavailable' } satisfies JudgeResult);
     }
     try {
-      raw = await geminiJson<RawVerdict>(env, {
-        model: env.AI_JUDGE_MODEL || DEFAULT_JUDGE_MODEL,
+      ({ data: raw } = await geminiJsonFallback<RawVerdict>(env, env.AI_JUDGE_MODEL || DEFAULT_JUDGE_MODEL, {
         system: SYSTEM,
         input: categoryBrief(cat, guess),
         schema: VERDICT_SCHEMA,
         maxOutputTokens: 400,
         thinkingLevel: 'low',
-        timeoutMs: 8000,
-      });
+        timeoutMs: 6000,
+      }));
     } catch (err) {
       if (err instanceof AiUnavailable) {
         console.warn('Judge unavailable:', err.reason, err.message);

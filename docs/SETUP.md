@@ -82,7 +82,19 @@ Refunds: refund in the Stripe dashboard. A full refund removes that player's unl
 The "Continue with Google" button and email form only appear once their secrets are set, so you can launch
 with just one of them.
 
-## 5. GitHub auto-deploy
+## 5. AI referee + daily AI categories (free Gemini)
+
+1. Create a key at <https://aistudio.google.com/apikey> in a project **without billing** (billing-enabled
+   projects use prepaid credit instead of the free tier).
+2. `pbpaste | npx wrangler secret put GEMINI_API_KEY` (copy the key first). For local testing, also put
+   `GEMINI_API_KEY=...` in `.dev.vars` (git ignores it).
+3. Admin page access: `echo "you@example.com" | npx wrangler secret put ADMIN_EMAILS`, then sign in on the
+   site with that email and open https://leonillion.com/admin.
+
+Models are set in `wrangler.jsonc` (`AI_*_MODEL`, comma-separated fallbacks). New categories are written
+from GTA wiki list pages and checked against the same page, once a day (cron) or via the admin page.
+
+## 6. GitHub auto-deploy
 
 1. Create an **empty private** repository at <https://github.com/new> (no README/licence).
 2. Push this project:

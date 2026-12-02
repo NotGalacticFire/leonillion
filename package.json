@@ -17,7 +17,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "deploy": "npm run build && npm run db:migrate:remote && wrangler deploy",
     "verity-prompt": "tsx scripts/verity-prompt.ts",
-    "import-categories": "tsx scripts/import-categories.ts"
+    "import-categories": "tsx scripts/import-categories.ts",
+    "start:e2e": "npm run build && rm -rf .wrangler/e2e-state && wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e-state && wrangler dev --port 4173 --local-upstream localhost:4173 --var DEV_MODE:1 --persist-to .wrangler/e2e-state"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",

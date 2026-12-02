@@ -31,6 +31,7 @@ import { formatLocalDate, getActiveEdition, getEdition } from './data/editions/i
 import {
   buildChallengeUrl,
   decodeChallenge,
+  peekChallengeEditionId,
   parseChallengeFromHash,
 } from './game/challenge.ts';
 import {
@@ -65,6 +66,7 @@ import {
   setStatsChangedListener,
 } from './game/storage.ts';
 import { radioAudio } from './audio.ts';
+import { fetchExtras, loadCachedExtras, rememberExtraAnswer } from './game/extras.ts';
 import {
   animateCountUp,
   bindCardTilt,
@@ -152,6 +154,7 @@ class App {
   private infError = '';
   private infFilter: InfiniteFilter = loadInfiniteFilter();
   private refereeToken = 0;
+  private extrasRetried = new Set<string>();
 
   private activeChallenge: ActiveChallenge | null = null;
   private invalidReason: string | null = null;
@@ -181,6 +184,7 @@ class App {
     this.edition = getActiveEdition(new Date(), 'all');
     this.run = createInitialRun(this.edition.id);
     clearLegacyInfinitePass();
+    loadCachedExtras();
     setStatsBridge({
       read: () => ({ daily: loadStats(), infinite: loadInfiniteBestStats() }),
       write: (stats) => {
@@ -202,6 +206,7 @@ class App {
     this.bindEvents();
     this.syncFromLocation(true);
     void this.bootstrapAccount(authReturn);
+    void this.refreshExtras();
     this.startDailyWatchers();
     window.addEventListener('hashchange', () => {
       // An email sign-in link opened in the same tab only changes the hash.
@@ -289,6 +294,17 @@ class App {
     const hashCode = parseChallengeFromHash(window.location.hash);
     if (hashCode !== null) {
       const decoded = decodeChallenge(hashCode, getEdition);
+      if (!decoded.ok && decoded.reason.startsWith('Invalid answer') && !this.extrasRetried.has(hashCode)) {
+        // The link may use an answer the referee accepted after this device last synced.
+        this.extrasRetried.add(hashCode);
+        const challengeEdition = getEdition(peekChallengeEditionId(hashCode) ?? '');
+        if (challengeEdition) {
+          void fetchExtras(challengeEdition.categories.map((c) => c.id)).then(() =>
+            this.syncFromLocation(isInitialLoad)
+          );
+          return;
+        }
+      }
       if (!decoded.ok) {
         this.invalidReason = decoded.reason;
         this.render();
@@ -683,13 +699,17 @@ class App {
     let answerId: string | null = null;
     if (verdict.verdict === 'existing') {
       answerId = verdict.answerId;
-    } else if (verdict.verdict === 'new' && this.isInfinitePlay() && this.infSet) {
+    } else if (verdict.verdict === 'new') {
       const added = verdict.answer;
-      const categories = this.edition.categories.map((c, i) =>
-        i === roundIndex && !c.answers.some((a) => a.id === added.id) ? { ...c, answers: [...c.answers, added] } : c
-      );
-      this.edition = { ...this.edition, categories };
-      this.infSet = { ...this.infSet, categories };
+      if (this.isInfinitePlay() && this.infSet) {
+        const categories = this.edition.categories.map((c, i) =>
+          i === roundIndex && !c.answers.some((a) => a.id === added.id) ? { ...c, answers: [...c.answers, added] } : c
+        );
+        this.edition = { ...this.edition, categories };
+        this.infSet = { ...this.infSet, categories };
+      }
+      // Bundled categories (daily, and Infinite's hand-written ones) learn it everywhere.
+      rememberExtraAnswer(category.id, added);
       answerId = added.id;
     }
 
@@ -763,6 +783,16 @@ class App {
       this.shareStatus = text;
     }
     this.render();
+  }
+
+  /** Pull referee-accepted answers for the current sheet, then refresh the screen if any arrived. */
+  private async refreshExtras(): Promise<void> {
+    const changed = await fetchExtras(this.edition.categories.map((c) => c.id));
+    if (changed && this.run.phase !== 'answering' && !this.pendingHeatRun) {
+      this.shouldAnimateFinalTotals = false;
+      this.shouldAnimateRevealPts = false;
+      this.render();
+    }
   }
 
   private async bootstrapAccount(ret: AuthReturn): Promise<void> {

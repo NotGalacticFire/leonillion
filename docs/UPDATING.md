@@ -44,6 +44,18 @@ git commit -m "Add GTA VI weapons category"
 git push
 ```
 
+## Add a batch from Verity (or any AI)
+
+1. `npm run verity-prompt > prompt.txt` and give it to Verity (the prompt lists existing categories so it won't repeat them).
+2. Save its JSON reply anywhere, e.g. `docs/batch.json`.
+3. `npm run import-categories -- docs/batch.json` (add `--dry-run` first to preview). Bad categories are listed with reasons.
+4. `npm run validate && npm test`, then commit and push.
+
+## AI-written Infinite categories and referee answers
+
+Review or remove them at https://leonillion.com/admin (see SETUP.md for access). The referee only adds
+answers that were missing from a list; delete any it got wrong on the same page.
+
 ## Change the price
 
 Edit `INFINITE_PRICE_CENTS` in `src/config/monetization.ts` (e.g. `299` for $2.99). The button labels

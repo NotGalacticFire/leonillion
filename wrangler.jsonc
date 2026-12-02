@@ -29,10 +29,12 @@
   "vars": {
     "APP_ORIGIN": "https://leonillion.com",
     "EMAIL_FROM": "Leonillion <login@leonillion.com>",
-    // Free-tier Gemini models (https://aistudio.google.com/docs/pricing). Change here to switch.
-    "AI_JUDGE_MODEL": "gemini-3.5-flash-lite",
-    "AI_WRITER_MODEL": "gemini-3.8-flash",
-    "AI_CHECKER_MODEL": "gemini-2.5-flash-lite",
+    // Free-tier Gemini models (https://aistudio.google.com/docs/pricing), tried left to right
+    // when one is busy or rate-limited. Change here to switch.
+    "AI_JUDGE_MODEL": "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash",
+    "AI_WRITER_MODEL": "gemini-3.8-flash,gemini-4-hydrogen,gemini-3.6-flash,gemini-3-flash-preview",
+    // Checks every answer against the cited GTA wiki pages (fetched by the Worker, free).
+    "AI_CHECKER_MODEL": "gemini-3.5-flash-lite,gemini-3.1-flash-lite",
     "AI_DAILY_CATEGORIES": "3",
     "AI_JUDGE_DAILY_CAP": "400"
   },

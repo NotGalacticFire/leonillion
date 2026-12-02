@@ -25,6 +25,7 @@ import { aiEnabled } from './gemini.ts';
 import { generateCategories } from './generate.ts';
 import { dealInfiniteSet } from './infinite.ts';
 import { judgeGuess } from './judge.ts';
+import { loadExtraAnswers } from './categories.ts';
 
 async function loadStats(env: Env, userId: string): Promise<SyncedStats> {
   const row = await env.DB.prepare('SELECT daily_json, infinite_json FROM user_stats WHERE user_id = ?')
@@ -52,6 +53,17 @@ async function syncStats(env: Env, req: Request, userId: string): Promise<Respon
     .bind(userId, JSON.stringify(merged.daily), JSON.stringify(merged.infinite), nowSec())
     .run();
   return json({ stats: merged });
+}
+
+/** GET /api/extras?ids=a,b: answers the referee accepted that aren't in the bundled lists. */
+async function extraAnswers(env: Env, req: Request): Promise<Response> {
+  const ids = (new URL(req.url).searchParams.get('ids') ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => /^[a-z0-9-]{1,80}$/.test(s))
+    .slice(0, 20);
+  const extras = Object.fromEntries(await loadExtraAnswers(env, ids));
+  return json({ extras }, { headers: { 'cache-control': 'public, max-age=60' } });
 }
 
 async function me(env: Env, req: Request): Promise<Response> {
@@ -95,6 +107,7 @@ async function handleApi(env: Env, req: Request, path: string): Promise<Response
     return dealInfiniteSet(env, req, await requireUser(env, req));
   }
   if (method === 'POST' && path === '/api/judge') return judgeGuess(env, req);
+  if (method === 'GET' && path === '/api/extras') return extraAnswers(env, req);
 
   if (path.startsWith('/api/admin/')) {
     await requireAdmin(env, req);

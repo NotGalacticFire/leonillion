@@ -8,6 +8,11 @@ export interface CategoryIndex {
 
 const indexCache = new WeakMap<Category, CategoryIndex>();
 
+/** Call after adding answers to a category so matching picks them up. */
+export function invalidateIndex(category: Category): void {
+  indexCache.delete(category);
+}
+
 export function buildIndex(category: Category): CategoryIndex {
   const cached = indexCache.get(category);
   if (cached) return cached;

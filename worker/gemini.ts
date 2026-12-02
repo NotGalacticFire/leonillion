@@ -13,7 +13,7 @@ const API_REVISION = '2026-05-20';
 
 export class AiUnavailable extends Error {
   constructor(
-    public reason: 'no-key' | 'rate-limited' | 'timeout' | 'error' | 'bad-output',
+    public reason: 'no-key' | 'rate-limited' | 'overloaded' | 'timeout' | 'error' | 'bad-output',
     message: string
   ) {
     super(message);
@@ -88,7 +88,8 @@ export async function geminiText(env: Env, req: GeminiRequest): Promise<string> 
     clearTimeout(timer);
   }
 
-  if (res.status === 429) throw new AiUnavailable('rate-limited', 'Gemini free-tier limit reached');
+  if (res.status === 429) throw new AiUnavailable('rate-limited', `${req.model}: free-tier limit reached`);
+  if (res.status === 503) throw new AiUnavailable('overloaded', `${req.model}: temporarily overloaded`);
   const data = (await res.json().catch(() => ({}))) as InteractionResponse;
   if (!res.ok) {
     throw new AiUnavailable('error', `Gemini ${res.status}: ${data.error?.message ?? 'unknown error'}`);
@@ -139,4 +140,27 @@ export function parseJsonLoose<T>(text: string): T {
 
 export async function geminiJson<T>(env: Env, req: GeminiRequest): Promise<T> {
   return parseJsonLoose<T>(await geminiText(env, req));
+}
+
+/**
+ * Try each model in a comma-separated list (e.g. "gemini-3.8-flash,gemini-4-hydrogen") until one
+ * answers. Busy, rate-limited or slow models fall through to the next; other errors stop.
+ */
+export async function geminiJsonFallback<T>(
+  env: Env,
+  models: string,
+  req: Omit<GeminiRequest, 'model'>
+): Promise<{ data: T; model: string }> {
+  const list = models.split(',').map((m) => m.trim()).filter(Boolean);
+  let last: AiUnavailable | null = null;
+  for (const model of list) {
+    try {
+      return { data: await geminiJson<T>(env, { ...req, model }), model };
+    } catch (err) {
+      if (!(err instanceof AiUnavailable)) throw err;
+      last = err;
+      if (!['rate-limited', 'overloaded', 'timeout', 'bad-output'].includes(err.reason)) break;
+    }
+  }
+  throw last ?? new AiUnavailable('error', 'No AI model configured');
 }

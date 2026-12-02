@@ -38,6 +38,15 @@ export type DecodeResult =
   | { ok: true; code: string; editionId: string; answers: (string | null)[] }
   | { ok: false; reason: string };
 
+/** The edition id inside a challenge code, without validating its answers. */
+export function peekChallengeEditionId(code: string): string | null {
+  if (!code || !CODE_RE.test(code)) return null;
+  const payload = fromBase64Url(code);
+  if (payload === null) return null;
+  const parts = payload.split('|');
+  return parts[0] === '1' && parts[1] ? parts[1] : null;
+}
+
 export function decodeChallenge(
   code: string,
   lookupEdition: (id: string) => Edition | undefined

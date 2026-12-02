@@ -20,7 +20,7 @@ export async function loadInfinitePool(env: Env): Promise<PoolEntry[]> {
   return [...STATIC_CATEGORIES.map((c) => ({ id: c.id, era: c.era })), ...results];
 }
 
-async function loadExtras(env: Env, ids: string[]): Promise<Map<string, Answer[]>> {
+export async function loadExtraAnswers(env: Env, ids: string[]): Promise<Map<string, Answer[]>> {
   const map = new Map<string, Answer[]>();
   if (ids.length === 0) return map;
   const placeholders = ids.map(() => '?').join(',');
@@ -64,7 +64,7 @@ export async function loadCategories(
     for (const row of results) out.set(row.id, JSON.parse(row.json) as Category);
   }
   if (opts.includeExtras) {
-    const extras = await loadExtras(env, [...out.keys()]);
+    const extras = await loadExtraAnswers(env, [...out.keys()]);
     for (const [id, answers] of extras) {
       const base = out.get(id)!;
       const known = new Set(base.answers.map((a) => a.id));

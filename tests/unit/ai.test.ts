@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { INFINITE_ONLY_CATEGORIES } from '../../src/data/categories/infinite.ts';
 import { extractText, parseJsonLoose } from '../../worker/gemini.ts';
 import { interpretVerdict } from '../../worker/judge.ts';
-import { assembleCategory } from '../../worker/generate.ts';
+import { assembleCategory, maxAnswerOverlap } from '../../worker/generate.ts';
+import { ALL_CATEGORIES } from '../../src/data/editions/index.ts';
 
 const cat = INFINITE_ONLY_CATEGORIES.find((c) => c.id === 'sa-girlfriends')!;
 
@@ -18,7 +19,7 @@ describe('AI referee verdicts', () => {
     expect(interpretVerdict(cat, { verdict: 'existing', answer_id: 'made-up', confidence: 0.99, explanation: 'x' }, 'k', false).verdict).toBe('wrong');
   });
 
-  it('only creates new answers in Infinite, never in the daily', () => {
+  it('creates a new answer only when new answers are allowed', () => {
     const raw = { verdict: 'new' as const, canonical_name: 'Test Person', confidence: 0.95, explanation: 'A true fact.' };
     const daily = interpretVerdict(cat, raw, 'test person', false);
     expect(daily.verdict).toBe('wrong');
@@ -87,5 +88,15 @@ describe('Assembling AI-written categories', () => {
     expect('error' in assembleCategory(draft, { ...allValid, prompt_ok: false }, 'series', 'x')).toBe(true);
     const fewValid = { ...allValid, answers: allValid.answers.map((a, i) => ({ ...a, valid: i < 5 })) };
     expect('error' in assembleCategory(draft, fewValid, 'series', 'x')).toBe(true);
+  });
+});
+
+describe('Duplicate detection for AI categories', () => {
+  it('flags a category whose answers mostly repeat an existing one', () => {
+    const viCast = ALL_CATEGORIES.find((c) => c.id === 'vi-cast')!;
+    const copy = { ...viCast, id: 'ai-copy', answers: viCast.answers.slice(0, 6) };
+    expect(maxAnswerOverlap(copy, ALL_CATEGORIES).ratio).toBe(1);
+    const fresh = { ...viCast, id: 'ai-fresh', answers: [{ id: 'zz', name: 'Nobody Real', aliases: [], tier: 'familiar' as const, reveal: 'x' }] };
+    expect(maxAnswerOverlap(fresh, ALL_CATEGORIES).ratio).toBe(0);
   });
 });

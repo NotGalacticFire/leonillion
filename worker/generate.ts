@@ -2,11 +2,12 @@ import type { Answer, Category, CategoryEra, OutOfScopeRule, Tier } from '../src
 import { normalizeKey } from '../src/game/normalize.ts';
 import { validateCategory } from '../src/game/validate.ts';
 import { STATIC_CATEGORIES } from './categories.ts';
-import { AiUnavailable, geminiJson } from './gemini.ts';
+import { AiUnavailable, geminiJsonFallback } from './gemini.ts';
 import { type Env, nowSec } from './lib.ts';
+import { GAME_PAGE_SUFFIXES, fetchSourceTexts, findListPages, wikiUrl } from './sources.ts';
 
-const DEFAULT_WRITER_MODEL = 'gemini-3.8-flash';
-const DEFAULT_CHECKER_MODEL = 'gemini-2.5-flash-lite';
+const DEFAULT_WRITER_MODEL = 'gemini-3.8-flash,gemini-4-hydrogen,gemini-3.6-flash,gemini-3.5-flash-lite';
+const DEFAULT_CHECKER_MODEL = 'gemini-3.5-flash-lite,gemini-3.1-flash-lite';
 const DEFAULT_PER_DAY = 3;
 const MIN_ANSWERS = 8;
 const TIERS: Tier[] = ['familiar', 'fan-pick', 'deep-cut', 'legendary'];
@@ -78,12 +79,17 @@ marked wrong, so the category must be a CLOSED set and your list must contain EV
 
 ${focus}
 
+You are given the text of a GTA wiki page. Build the category ONLY from facts in that text:
+every answer must appear in it, and every reveal must be a fact stated in it. Choose a slice of the
+page that makes a good closed set (e.g. one class of weapons, one gang's members, one district's
+businesses) rather than the whole page if the page is huge.
+
 Requirements:
 - A closed, well-documented set of 8 to 25 answers that fans can name several of from memory.
   Avoid huge sets (all cars, all missions) and anything you are not certain about.
 - prompt starts "Name a/an", ends with a period, under 80 characters. label is 2-4 words.
 - scope: one sentence saying exactly what counts.
-- sources: 1-3 URLs (gta.fandom.com, Wikipedia or rockstargames.com) that list the answers.
+- sources: the wiki page URL you were given.
 - Every answer: kebab-case id, official name, aliases players would type (first names, surnames,
   nicknames, short forms, numbers as words/digits), tier, and a reveal: one surprising, TRUE,
   specific fact under 160 characters. No two answers may share a name or alias.
@@ -93,20 +99,52 @@ Requirements:
 - outOfScope (optional): near-miss wrong answers players will try, with a friendly reason.`;
 }
 
-const CHECKER_SYSTEM = `You fact-check Grand Theft Auto trivia using Google Search (prefer the GTA wiki
-at gta.fandom.com and Wikipedia). Be strict: an answer is valid only if search confirms it is a
-correct answer to the prompt within the stated scope. Reply with JSON only, no prose.`;
+const CHECKER_SYSTEM = `You fact-check Grand Theft Auto trivia against the reference text provided.
+Be strict and rely ONLY on the reference text, not memory:
+- An answer is valid only if the reference text shows it is a correct answer to the prompt within
+  the scope. If the text doesn't mention it, it is not valid.
+- reveal_ok is true only if the reference text supports the fact. Otherwise set reveal_ok false and
+  give better_reveal: a short, specific fact taken from the text (or "" if there is none).
+- missing: answers the text clearly shows belong to the set but the list lacks (max 6).
+- prompt_ok is false if the prompt is wrong, ambiguous, or not a closed set according to the text.`;
 
-function checkerInput(draft: DraftCategory): string {
-  return `Check this trivia category.
-${JSON.stringify({ prompt: draft.prompt, scope: draft.scope, answers: draft.answers.map((a) => ({ id: a.id, name: a.name, reveal: a.reveal })) })}
+const CHECK_SCHEMA = {
+  type: 'object',
+  properties: {
+    prompt_ok: { type: 'boolean' },
+    prompt_issue: { type: 'string' },
+    answers: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          valid: { type: 'boolean' },
+          reveal_ok: { type: 'boolean' },
+          better_reveal: { type: 'string' },
+          note: { type: 'string' },
+        },
+        required: ['id', 'valid', 'reveal_ok'],
+      },
+    },
+    missing: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { name: { type: 'string' }, fact: { type: 'string' } },
+        required: ['name', 'fact'],
+      },
+    },
+  },
+  required: ['prompt_ok', 'answers', 'missing'],
+};
 
-Return exactly this JSON shape:
-{"prompt_ok": true|false, "prompt_issue": "why, if not ok",
- "answers": [{"id": "...", "valid": true|false, "reveal_ok": true|false,
-              "better_reveal": "a corrected true fact if reveal_ok is false", "note": "short reason"}],
- "missing": [{"name": "a valid answer the list is missing", "fact": "one true fact about it"}]}
-prompt_ok is false if the prompt is factually wrong, ambiguous, or not a closed set.`;
+function checkerInput(draft: DraftCategory, sources: { url: string; text: string }[]): string {
+  return `CATEGORY TO CHECK:
+${JSON.stringify({ prompt: draft.prompt, scope: draft.scope, answers: draft.answers.map((a) => ({ id: a.id, name: a.name, aliases: a.aliases, reveal: a.reveal })) })}
+
+REFERENCE TEXT:
+${sources.map((src, i) => `--- Source ${i + 1}: ${src.url}\n${src.text}`).join('\n\n')}`;
 }
 
 function slug(s: string): string {
@@ -150,7 +188,7 @@ export function assembleCategory(
       reveal,
     });
   }
-  for (const m of (report.missing ?? []).slice(0, 4)) {
+  for (const m of (report.missing ?? []).slice(0, 6)) {
     const name = clean(m.name, 80);
     const answerId = slug(name);
     const fact = clean(m.fact, 200);
@@ -158,7 +196,7 @@ export function assembleCategory(
     usedIds.add(answerId);
     answers.push({ id: answerId, name, aliases: [], tier: 'deep-cut', reveal: fact });
   }
-  if ((report.missing ?? []).length > 4) return { error: 'too many missing answers: not a closed set' };
+  if ((report.missing ?? []).length > 6) return { error: 'too many missing answers: not a closed set' };
   if (answers.length < MIN_ANSWERS) return { error: `only ${answers.length} verified answers` };
 
   // Drop aliases that collide with another answer so the validator doesn't reject the whole thing.
@@ -202,13 +240,50 @@ export function assembleCategory(
   return { category };
 }
 
-async function existingPrompts(env: Env): Promise<{ keys: Set<string>; list: string[] }> {
+/** Largest share of `cat`'s answers that also appear in any one existing category (0..1). */
+export function maxAnswerOverlap(cat: Category, existing: Category[]): { ratio: number; with: string } {
+  const mine = new Set(cat.answers.map((a) => normalizeKey(a.name)));
+  let best = { ratio: 0, with: '' };
+  for (const other of existing) {
+    if (other.id === cat.id) continue;
+    const theirs = new Set(other.answers.flatMap((a) => [normalizeKey(a.name), ...a.aliases.map(normalizeKey)]));
+    let shared = 0;
+    for (const k of mine) if (theirs.has(k)) shared++;
+    const ratio = mine.size ? shared / mine.size : 0;
+    if (ratio > best.ratio) best = { ratio, with: other.prompt };
+  }
+  return best;
+}
+
+async function existingPrompts(
+  env: Env
+): Promise<{ keys: Set<string>; list: string[]; usedPages: Set<string>; all: Category[] }> {
   const { results } = await env.DB.prepare('SELECT json FROM ai_categories').all<{ json: string }>();
-  const all = [...STATIC_CATEGORIES, ...results.map((r) => JSON.parse(r.json) as Category)];
+  const ai = results.map((r) => JSON.parse(r.json) as Category);
+  const all = [...STATIC_CATEGORIES, ...ai];
   return {
     keys: new Set(all.map((c) => normalizeKey(c.prompt))),
     list: all.map((c) => `- (${c.era}) ${c.prompt}`),
+    usedPages: new Set(ai.flatMap((c) => c.sources)),
+    all,
   };
+}
+
+/** Pick an unused GTA wiki list page for this era and fetch it. */
+async function pickSourcePage(
+  era: CategoryEra,
+  usedPages: Set<string>
+): Promise<{ url: string; title: string; text: string } | null> {
+  const suffixes = [...GAME_PAGE_SUFFIXES[era]].sort(() => Math.random() - 0.5);
+  for (const suffix of suffixes.slice(0, 3)) {
+    const titles = (await findListPages(suffix)).filter((t) => !usedPages.has(wikiUrl(t)));
+    for (const title of titles.sort(() => Math.random() - 0.5).slice(0, 3)) {
+      const url = wikiUrl(title);
+      const [page] = await fetchSourceTexts([url], 1);
+      if (page && page.text.length > 1500) return { url, title, text: page.text };
+    }
+  }
+  return null;
 }
 
 export interface GenerateOutcome {
@@ -231,15 +306,25 @@ export async function generateCategories(env: Env, count?: number): Promise<Gene
     // GTA VI has the smallest pool and the most demand, so 2 of every 3 are GTA VI.
     const era: CategoryEra = outcome.created.length % 3 === 2 ? 'series' : 'gta6';
     try {
-      const draft = await geminiJson<DraftCategory>(env, {
-        model: env.AI_WRITER_MODEL || DEFAULT_WRITER_MODEL,
+      const page = await pickSourcePage(era, existing.usedPages);
+      if (!page) {
+        outcome.skipped.push(`no unused ${era} wiki list page found`);
+        continue;
+      }
+      existing.usedPages.add(page.url);
+      const { data: draft, model: writerModel } = await geminiJsonFallback<DraftCategory>(
+        env,
+        env.AI_WRITER_MODEL || DEFAULT_WRITER_MODEL,
+        {
         system: writerSystem(era),
-        input: `Write ONE new category. Do not repeat or overlap any of these existing prompts:\n${existing.list.join('\n')}`,
+        input: `WIKI PAGE: ${page.title} (${page.url})\n${page.text}\n\nWrite ONE new category from this page. Do not repeat or overlap these existing prompts:\n${existing.list.join('\n')}`,
         schema: DRAFT_SCHEMA,
-        maxOutputTokens: 8192,
-        thinkingLevel: 'medium',
-        timeoutMs: 120_000,
-      });
+        maxOutputTokens: 16384,
+        thinkingLevel: 'low',
+        timeoutMs: 150_000,
+        }
+      );
+      draft.sources = [page.url];
       if (!draft?.prompt || !Array.isArray(draft.answers)) {
         outcome.skipped.push('writer returned an incomplete category');
         continue;
@@ -248,14 +333,19 @@ export async function generateCategories(env: Env, count?: number): Promise<Gene
         outcome.skipped.push(`duplicate prompt: ${draft.prompt}`);
         continue;
       }
-      const report = await geminiJson<CheckReport>(env, {
-        model: env.AI_CHECKER_MODEL || DEFAULT_CHECKER_MODEL,
+      const sources = [{ url: page.url, text: page.text }];
+      const { data: report, model: checkerModel } = await geminiJsonFallback<CheckReport>(
+        env,
+        env.AI_CHECKER_MODEL || DEFAULT_CHECKER_MODEL,
+        {
         system: CHECKER_SYSTEM,
-        input: checkerInput(draft),
-        googleSearch: true,
-        maxOutputTokens: 8192,
+        input: checkerInput(draft, sources),
+        schema: CHECK_SCHEMA,
+        maxOutputTokens: 16384,
+        thinkingLevel: 'low',
         timeoutMs: 120_000,
-      });
+        }
+      );
       const id = `ai-${slug(draft.label || draft.prompt)}-${crypto.randomUUID().slice(0, 4)}`;
       const built = assembleCategory(draft, report, era, id);
       if ('error' in built) {
@@ -263,6 +353,11 @@ export async function generateCategories(env: Env, count?: number): Promise<Gene
         continue;
       }
       const cat = built.category;
+      const overlap = maxAnswerOverlap(cat, existing.all);
+      if (overlap.ratio >= 0.5) {
+        outcome.skipped.push(`${cat.prompt}: ${Math.round(overlap.ratio * 100)}% of answers repeat "${overlap.with}"`);
+        continue;
+      }
       await env.DB.prepare(
         `INSERT INTO ai_categories (id, era, prompt_key, json, status, model, check_notes, created_at)
          VALUES (?, ?, ?, ?, 'published', ?, ?, ?)`
@@ -272,13 +367,14 @@ export async function generateCategories(env: Env, count?: number): Promise<Gene
           cat.era,
           normalizeKey(cat.prompt),
           JSON.stringify(cat),
-          `${env.AI_WRITER_MODEL || DEFAULT_WRITER_MODEL} + ${env.AI_CHECKER_MODEL || DEFAULT_CHECKER_MODEL}`,
+          `${writerModel} + ${checkerModel}`,
           JSON.stringify(report).slice(0, 8000),
           nowSec()
         )
         .run();
       existing.keys.add(normalizeKey(cat.prompt));
       existing.list.push(`- (${cat.era}) ${cat.prompt}`);
+      existing.all.push(cat);
       outcome.created.push({ id: cat.id, prompt: cat.prompt, answers: cat.answers.length });
     } catch (err) {
       if (err instanceof AiUnavailable) {

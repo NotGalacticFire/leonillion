@@ -33,8 +33,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // Real Worker + local D1 database, with dev-only sign-in/checkout shortcuts enabled.
-    command: 'npm start',
+    // Real Worker + a fresh local D1 database each run, with dev-only sign-in/checkout shortcuts.
+    command: 'npm run start:e2e',
     url: 'http://localhost:4173/api/me',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
