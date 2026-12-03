@@ -226,3 +226,15 @@ export function trackEvent(kind: PlayEvent): void {
     // ignore
   }
 }
+
+/** Count a finished round (anonymous) and get its rarity numbers back. Never throws. */
+export async function reportRound(
+  categoryId: string,
+  answerId: string | null
+): Promise<import('../game/rarity.ts').RoundRarity | null> {
+  const res = await api<import('../game/rarity.ts').RoundRarity>('/api/round', {
+    method: 'POST',
+    jsonBody: { categoryId, answerId },
+  });
+  return res.ok ? res.data : null;
+}

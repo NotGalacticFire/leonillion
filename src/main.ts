@@ -25,6 +25,7 @@ import {
   scheduleStatsSync,
   setStatsBridge,
   signOut,
+  reportRound,
   startCheckout,
   trackEvent,
 } from './account/client.ts';
@@ -68,6 +69,7 @@ import {
 } from './game/storage.ts';
 import { radioAudio } from './audio.ts';
 import { fetchExtras, loadCachedExtras, rememberExtraAnswer } from './game/extras.ts';
+import { loadRarityStore, rarestShareLine, rarityLine, saveRarityStore } from './game/rarity.ts';
 import {
   animateCountUp,
   bindCardTilt,
@@ -156,6 +158,7 @@ class App {
   private infFilter: InfiniteFilter = loadInfiniteFilter();
   private refereeToken = 0;
   private extrasRetried = new Set<string>();
+  private rarity = loadRarityStore();
 
   private activeChallenge: ActiveChallenge | null = null;
   private invalidReason: string | null = null;
@@ -542,6 +545,7 @@ class App {
     this.clearTimers();
     this.run = state;
     this.persistRun();
+    this.reportLockedRound();
     this.shouldAnimateRevealPts = false;
     this.render();
     this.focusNextButton();
@@ -645,7 +649,31 @@ class App {
   }
 
   /** Heat Run / reveal after a round locks (typed answer, referee verdict, or timeout). */
+  /** Count the round that just locked and fill in its "Found by X% of players" line. */
+  private reportLockedRound(): void {
+    const editionId = this.edition.id;
+    const roundIndex = this.run.roundIndex;
+    const category = this.edition.categories[roundIndex];
+    const result = this.run.rounds[roundIndex];
+    if (!category || !result) return;
+    void reportRound(category.id, result.outcome === 'correct' ? result.answerId : null).then((r) => {
+      if (!r) return;
+      const list = this.rarity.get(editionId) ?? [];
+      list[roundIndex] = r;
+      this.rarity.set(editionId, list);
+      saveRarityStore(this.rarity);
+      if (this.edition.id !== editionId || this.run.roundIndex !== roundIndex) return;
+      const el = this.root.querySelector<HTMLElement>('[data-testid="reveal-rarity"]');
+      const line = rarityLine(r);
+      if (el && line) {
+        el.textContent = line;
+        el.hidden = false;
+      }
+    });
+  }
+
   private afterRoundLocked(outcome: 'correct' | 'timeout', prevTotal: number, prevStars: number): void {
+    this.reportLockedRound();
     const justResult = this.run.rounds[this.run.roundIndex];
 
     if (outcome === 'correct' && justResult?.answerId && !prefersReducedMotion()) {
@@ -740,6 +768,7 @@ class App {
     this.clearTimers();
     this.run = state;
     this.persistRun();
+    this.reportLockedRound();
     this.shouldAnimateRevealPts = false;
     this.render();
     this.focusNextButton();
@@ -782,7 +811,8 @@ class App {
       this.edition,
       this.edition.categories.map((_, i) => this.run.rounds[i]?.answerId ?? null)
     ).rows.map((r) => r.tier);
-    const text = `Leonillion Infinite · Set #${this.infSet.number} (${pool}) · ${starGlyphs(stars)} · ${total}/${MAX_POINTS}\n${shareRow(tiers)}\nBeat it at leonillion.com`;
+    const rarest = rarestShareLine(this.rarity.get(this.edition.id) ?? []);
+    const text = `Leonillion Infinite · Set #${this.infSet.number} (${pool}) · ${starGlyphs(stars)} · ${total}/${MAX_POINTS}\n${shareRow(tiers)}${rarest ? `\n${rarest}` : ''}\nBeat it at leonillion.com`;
     this.shouldAnimateFinalTotals = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -925,7 +955,10 @@ class App {
     const answerIds = this.getPersonalAnswerIds();
     const scored = scoreSheet(this.edition, answerIds);
     const url = buildChallengeUrl(this.edition.id, answerIds);
-    const text = formatShareText(this.edition.title, scored.total, scored.stars, scored.rows.map((r) => r.tier));
+    const rarest = rarestShareLine(this.rarity.get(this.edition.id) ?? []);
+    const text =
+      formatShareText(this.edition.title, scored.total, scored.stars, scored.rows.map((r) => r.tier)) +
+      (rarest ? `\n${rarest}` : '');
 
     this.shareUrl = url;
     this.shouldAnimateFinalTotals = false;
@@ -1342,6 +1375,7 @@ class App {
         run: this.run,
         muted,
         inChallenge: this.activeChallenge !== null,
+        rarity: rarityLine(this.rarity.get(this.edition.id)?.[this.run.roundIndex]),
       });
       this.runPostRenderAnimations();
       return;

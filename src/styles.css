@@ -2714,3 +2714,14 @@ body {
   font-weight: 400;
   letter-spacing: 0.02em;
 }
+
+/* "Found by 3% of players" under a reveal. */
+.reveal-rarity {
+  margin: 2px 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #8c1e67;
+}
+

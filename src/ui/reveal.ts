@@ -16,10 +16,13 @@ export interface RevealRenderOpts {
   run: RunState;
   muted: boolean;
   inChallenge: boolean;
+  /** e.g. "Found by 3% of players" (null hides the line). */
+  rarity?: string | null;
 }
 
 export function renderRevealScreen(opts: RevealRenderOpts): string {
   const { edition, run, muted, inChallenge } = opts;
+  const rarityHtml = `<p class="reveal-rarity" data-testid="reveal-rarity"${opts.rarity ? '' : ' hidden'}>${escapeHtml(opts.rarity ?? '')}</p>`;
   const cat = edition.categories[run.roundIndex];
   const result = run.rounds[run.roundIndex];
   const starsEarned = run.rounds.reduce((sum, r) => sum + r.star, 0);
@@ -62,6 +65,7 @@ export function renderRevealScreen(opts: RevealRenderOpts): string {
         </div>
         <p class="reveal-zone-line">${escapeHtml(zone.code)} · ${escapeHtml(zone.region)}</p>
         <h1 class="reveal-answer-name" data-testid="reveal-name">${escapeHtml(answer.name)}</h1>
+        ${rarityHtml}
         <p class="reveal-fact">${escapeHtml(answer.reveal)}</p>
       </div>
     `;
@@ -77,6 +81,7 @@ export function renderRevealScreen(opts: RevealRenderOpts): string {
           <span class="reveal-points is-zero" data-testid="reveal-points">0 pts</span>
         </div>
         <p class="miss-headline">${escapeHtml(heading)}</p>
+        ${rarityHtml}
         <div class="got-away-box">
           <span class="got-away-kicker">One that got away:</span>
           <div class="got-away-head">

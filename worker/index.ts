@@ -25,7 +25,7 @@ import { aiEnabled } from './gemini.ts';
 import { generateCategories } from './generate.ts';
 import { dealInfiniteSet } from './infinite.ts';
 import { judgeGuess } from './judge.ts';
-import { loadExtraAnswers } from './categories.ts';
+import { loadCategories, loadExtraAnswers } from './categories.ts';
 
 async function loadStats(env: Env, userId: string): Promise<SyncedStats> {
   const row = await env.DB.prepare('SELECT daily_json, infinite_json FROM user_stats WHERE user_id = ?')
@@ -83,6 +83,50 @@ async function recordEvent(env: Env, req: Request): Promise<Response> {
   return json({ ok: true });
 }
 
+/**
+ * POST /api/round {categoryId, answerId|null}: count one finished round (anonymous) and
+ * return the category's totals, for "Found by 3% of players".
+ */
+async function recordRound(env: Env, req: Request): Promise<Response> {
+  const body = await readJson<{ categoryId?: unknown; answerId?: unknown }>(req, 500);
+  const categoryId = typeof body.categoryId === 'string' ? body.categoryId : '';
+  const answerId = typeof body.answerId === 'string' ? body.answerId : null;
+  if (!/^[a-z0-9-]{1,100}$/.test(categoryId)) throw new HttpError(400, 'Bad category');
+  const cat = (await loadCategories(env, [categoryId], { includeExtras: true, includeRemoved: true })).get(categoryId);
+  if (!cat) throw new HttpError(404, 'Unknown category');
+  const validAnswer = answerId !== null && cat.answers.some((a) => a.id === answerId);
+  if (answerId !== null && !validAnswer) throw new HttpError(400, 'Unknown answer');
+
+  const stmts = [
+    env.DB.prepare(
+      `INSERT INTO category_stats (category_id, plays, correct) VALUES (?, 1, ?)
+       ON CONFLICT(category_id) DO UPDATE SET plays = plays + 1, correct = correct + excluded.correct`
+    ).bind(categoryId, validAnswer ? 1 : 0),
+  ];
+  if (validAnswer) {
+    stmts.push(
+      env.DB.prepare(
+        `INSERT INTO answer_stats (category_id, answer_id, count) VALUES (?, ?, 1)
+         ON CONFLICT(category_id, answer_id) DO UPDATE SET count = count + 1`
+      ).bind(categoryId, answerId)
+    );
+  }
+  await env.DB.batch(stmts);
+  const totals = await env.DB.prepare('SELECT plays, correct FROM category_stats WHERE category_id = ?')
+    .bind(categoryId)
+    .first<{ plays: number; correct: number }>();
+  const answerRow = validAnswer
+    ? await env.DB.prepare('SELECT count FROM answer_stats WHERE category_id = ? AND answer_id = ?')
+        .bind(categoryId, answerId)
+        .first<{ count: number }>()
+    : null;
+  return json({
+    plays: totals?.plays ?? 1,
+    correct: totals?.correct ?? 0,
+    answerCount: validAnswer ? (answerRow?.count ?? 1) : null,
+  });
+}
+
 async function me(env: Env, req: Request): Promise<Response> {
   const user = await getSessionUser(env, req);
   return json({
@@ -125,6 +169,7 @@ async function handleApi(env: Env, req: Request, path: string): Promise<Response
   }
   if (method === 'POST' && path === '/api/judge') return judgeGuess(env, req);
   if (method === 'POST' && path === '/api/event') return recordEvent(env, req);
+  if (method === 'POST' && path === '/api/round') return recordRound(env, req);
   if (method === 'GET' && path === '/api/extras') return extraAnswers(env, req);
 
   if (path.startsWith('/api/admin/')) {

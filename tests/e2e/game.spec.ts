@@ -106,6 +106,8 @@ test.describe('Leonillion E2E', () => {
     // Wait for Heat Run to finish naturally into Reveal
     await expect(page.getByTestId('reveal')).toBeVisible();
     await expect(page.getByTestId('reveal-name')).toHaveText('Carl Johnson');
+    // Anonymous rarity stats arrive from the server and fill in under the answer.
+    await expect(page.getByTestId('reveal-rarity')).toHaveText(/first players to find this one|of players/);
     await expect(page.getByTestId('reveal-tier')).toContainText(/Familiar/i);
     await expect(page.getByTestId('reveal-points')).toContainText('+25');
     await expect(page.getByTestId('live-score')).toHaveText('25');
