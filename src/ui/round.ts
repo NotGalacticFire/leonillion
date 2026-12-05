@@ -83,6 +83,7 @@ export function renderRoundScreen(opts: RoundRenderOpts): string {
         <div class="slip-meta-row">
           <span class="stamp-label">DISPATCH 0${roundNum}/0${totalRounds}</span>
           <div class="meta-right">
+            ${edition.replays?.includes(cat.id) ? '<span class="replay-tag" data-testid="replay-tag" title="Ran in an earlier dispatch">REPEAT</span>' : ''}
             ${renderEraBadge(cat.era)}
             <span class="mono-kicker">${escapeHtml(cat.label)}</span>
           </div>

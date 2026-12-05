@@ -60,13 +60,27 @@ function renderDealCard(opts: InfiniteScreenOpts): string {
         <span class="mono-kicker">5 PROMPTS · 20S EACH</span>
       </div>
       <h1 class="prompt-heading">Deal yourself a fresh set.</h1>
-      <p class="prompt-scope">Five prompts from ${escapeHtml(pool)}, played like the daily dispatch. You won't see a category again until you've played the whole pool, and new ones are added every day.</p>
+      <p class="prompt-scope">Five prompts from ${escapeHtml(pool)}, played like the daily dispatch. Categories you've had in any Infinite set, or in daily dispatches you finished while signed in, aren't dealt again while unseen ones remain. If this pool runs low, the set says how many are repeats.</p>
       <div class="slip-divider" aria-hidden="true"></div>
       <button type="button" class="btn btn-primary btn-start" data-testid="infinite-deal" data-action="infinite-deal" ${opts.loading ? 'disabled' : ''}>
         ${opts.loading ? 'Dealing…' : 'Deal a Set · 5 Prompts'}
       </button>
       ${opts.error ? `<p class="feedback-line is-error" data-testid="infinite-error" role="alert">${escapeHtml(opts.error)}</p>` : ''}
     </section>`;
+}
+
+/** Honest exhaustion copy: how many are new vs repeats, with no promise about future supply. */
+function renderExhaustionNote(set: InfiniteSet): string {
+  const total = set.categories.length;
+  const fresh = typeof set.freshCount === 'number' ? Math.max(0, Math.min(total, set.freshCount)) : null;
+  const repeats = fresh === null ? null : total - fresh;
+  const lead =
+    fresh === null
+      ? 'Not enough unseen categories remain in this pool for a full set, so it includes repeats.'
+      : fresh === 0
+        ? `You've played every category in this pool, so all ${total} here are repeats (the ones you saw longest ago).`
+        : `Only ${fresh} unseen ${fresh === 1 ? 'category was' : 'categories were'} left in this pool, so this set adds ${repeats} ${repeats === 1 ? 'repeat' : 'repeats'} you saw longest ago.`;
+  return `${escapeHtml(lead)} Your history is kept, and unseen categories always come first when there are any.`;
 }
 
 function renderSetIntroCard(set: InfiniteSet, edition: Edition): string {
@@ -83,7 +97,7 @@ function renderSetIntroCard(set: InfiniteSet, edition: Edition): string {
       </div>
       <h1 class="prompt-heading" data-testid="prompt">${escapeHtml(first.prompt)}</h1>
       <p class="prompt-scope">${escapeHtml(first.scope)}</p>
-      ${set.reshuffled ? `<p class="inf-reshuffle-note" data-testid="inf-reshuffled">You've played every category in this pool, so it's been reshuffled. New ones arrive daily.</p>` : ''}
+      ${set.reshuffled ? `<p class="inf-reshuffle-note" data-testid="inf-reshuffled">${renderExhaustionNote(set)}</p>` : ''}
       <div class="slip-divider" aria-hidden="true"></div>
       <div class="intro-stars-wrap">
         ${renderStarRow(0, { size: 'lg' })}

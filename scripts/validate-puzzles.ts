@@ -6,6 +6,9 @@ import {
   LAUNCH_CATEGORY_IDS,
   LAUNCH_DATE,
   LEGACY_EDITIONS,
+  SCHEDULE_V3_FROM,
+  SCHEDULE_V3_SHIPPED,
+  dailyCanonical,
 } from '../src/data/editions/index.ts';
 import { INFINITE_ONLY_CATEGORIES } from '../src/data/categories/infinite.ts';
 import { validateCategoryBank, validateEditions } from '../src/game/validate.ts';
@@ -83,6 +86,34 @@ for (let i = 0; i < daily30.length; i++) {
   }
   if (i > 0 && viEd.categories[0].id === viDaily30[i - 1].categories[0].id) {
     scheduleErrors.push(`GTA VI Daily "${viEd.id}" repeats opener from previous day.`);
+  }
+}
+
+// No-repeat schedule (v3): published days must not change, and no repeat may be undisclosed.
+const todayUtc = new Date().toISOString().slice(0, 10);
+if (!SCHEDULE_V3_SHIPPED && SCHEDULE_V3_FROM < addDays(todayUtc, 2)) {
+  scheduleErrors.push(
+    `SCHEDULE_V3_FROM (${SCHEDULE_V3_FROM}) is less than two days away (today is ${todayUtc} UTC). Days production ` +
+      `has already served must never change: move it to ${addDays(todayUtc, 2)} or later before deploying. ` +
+      `After the first deploy that includes it, set SCHEDULE_V3_SHIPPED = true.`
+  );
+}
+{
+  const lastRun = new Map<string, string>();
+  for (let i = 0; i < 400; i++) {
+    const d = addDays(LAUNCH_DATE, i);
+    for (const ed of [buildDailyEdition(d), buildViDailyEdition(d)]) {
+      for (const cat of ed.categories) {
+        const key = dailyCanonical(cat.id);
+        const prev = lastRun.get(key);
+        if (d >= SCHEDULE_V3_FROM && prev && prev < d && !ed.replays?.includes(cat.id)) {
+          scheduleErrors.push(`"${ed.id}" repeats "${cat.id}" (last run ${prev}) without disclosing it in replays.`);
+        }
+      }
+    }
+    for (const ed of [buildDailyEdition(d), buildViDailyEdition(d)]) {
+      for (const cat of ed.categories) lastRun.set(dailyCanonical(cat.id), d);
+    }
   }
 }
 

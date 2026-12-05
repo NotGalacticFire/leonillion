@@ -2693,6 +2693,25 @@ body {
   color: var(--ink);
 }
 
+/* Disclosed repeats (daily replays when the verified pool is used up). */
+.replay-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #8a4b00;
+  background: rgba(255, 181, 71, 0.28);
+  white-space: nowrap;
+}
+
+.daily-replay-note {
+  margin-bottom: 4px;
+}
+
 .feedback-line.is-pending {
   color: var(--ink-muted);
   font-style: italic;

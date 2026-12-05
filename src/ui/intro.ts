@@ -24,6 +24,10 @@ export function renderIntroScreen(
   const lineupHint = isViOnly
     ? '100% GTA VI · All five prompts set in Leonida'
     : 'All GTA games + 1 GTA VI spotlight · Auto-updates daily';
+  const replays = edition.replays?.length ?? 0;
+  const replayNote = replays
+    ? `<p class="inf-reshuffle-note daily-replay-note" data-testid="daily-replays">Repeat notice: ${replays} of today's ${edition.categories.length} categories already ran in an earlier dispatch, because every verified category has been used. They're marked REPEAT. Unused categories always go first when there are any.</p>`
+    : '';
 
   return `<div class="shell shell-intro">
     <header class="top-bar">
@@ -46,12 +50,14 @@ export function renderIntroScreen(
         <div class="slip-meta-row">
           <span class="stamp-label">DISPATCH 01/05</span>
           <div class="meta-right">
+            ${edition.replays?.includes(firstCat.id) ? '<span class="replay-tag" data-testid="replay-tag">REPEAT</span>' : ''}
             ${renderEraBadge(firstCat.era)}
             <span class="mono-kicker">${escapeHtml(firstCat.label)}</span>
           </div>
         </div>
         <h1 class="prompt-heading" data-testid="prompt">${escapeHtml(firstCat.prompt)}</h1>
         <p class="prompt-scope">${escapeHtml(firstCat.scope)}</p>
+        ${replayNote}
         <div class="slip-divider" aria-hidden="true"></div>
         <div class="intro-stars-wrap">
           ${renderStarRow(0, { testId: 'header-stars', size: 'lg' })}
