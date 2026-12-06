@@ -2,6 +2,8 @@ import type { Category, Edition } from '../../types.ts';
 import { VI_CATEGORIES as HAND_VI } from '../categories/gta6.ts';
 import { SERIES_CATEGORIES as HAND_SERIES } from '../categories/series.ts';
 import { IMPORTED_CATEGORIES } from '../categories/imported/index.ts';
+import { INFINITE_ONLY_CATEGORIES } from '../categories/infinite.ts';
+import { buildCatalogIdentity } from '../../game/catalogIdentity.ts';
 
 /** Daily bank by era: hand-written launch categories plus imported batches. */
 export const VI_CATEGORIES: Category[] = [
@@ -240,9 +242,242 @@ function v2Plan(date: string): DayPlan {
   return v2Plans[k];
 }
 
+/**
+ * NO-REPEAT SCHEDULE (v3). From this date on, a daily category (by canonical identity, so renamed or
+ * overlapping duplicates count as the same category) is never reused across days or across the
+ * All GTA / GTA VI tracks while unused verified categories remain. Fresh categories are taken
+ * oldest-`addedOn` first. When a day cannot be filled with fresh ones, the shortfall is filled with
+ * the least-recently-used categories and every such slot is listed in `Edition.replays`, which the
+ * intro screen discloses. Nothing is silently recycled.
+ *
+ * Published days must never change: this date must be later than every day production has already
+ * served when the code first deploys. `npm run validate` refuses to build while it is less than two
+ * days away unless SCHEDULE_V3_SHIPPED is true (flip it in the first commit after the deploy).
+ */
+export const SCHEDULE_V3_FROM = '2026-12-10';
+export const SCHEDULE_V3_SHIPPED = false;
+
+/**
+ * Every bundled category in identity order (hand-written launch rows first, then imports, then
+ * Infinite-only), so canonical keys are the oldest rows. The Worker appends AI rows after these.
+ */
+export const BUNDLED_IDENTITY_ORDER: readonly Category[] = [
+  ...HAND_VI,
+  ...HAND_SERIES,
+  ...IMPORTED_CATEGORIES,
+  ...INFINITE_ONLY_CATEGORIES,
+];
+/** Daily-bank categories plus Infinite-only ones: the identity space the daily must not repeat in. */
+const DAILY_IDENTITY = buildCatalogIdentity(BUNDLED_IDENTITY_ORDER);
+
+export interface NoRepeatDay {
+  date: string;
+  all: Category[];
+  vi: Category[];
+  /** Ids in `all`/`vi` that were used on an earlier day (only when fresh inventory ran out). */
+  replays: string[];
+}
+
+export interface NoRepeatInput {
+  vi: readonly Category[];
+  series: readonly Category[];
+  canonical: (id: string) => string;
+  /** canonical -> last date used before `from` (both tracks). */
+  lastUsed: ReadonlyMap<string, string>;
+  from: string;
+}
+
+/**
+ * Pure, incremental no-repeat planner (exported for tests). `plan(date)` returns every day from
+ * `from` through `date`; earlier days are never recomputed, so adding categories with a future
+ * `addedOn` cannot change a day that has already been planned.
+ */
+export function createNoRepeatPlanner(input: NoRepeatInput) {
+  const lastUsed = new Map(input.lastUsed);
+  const everUsed = new Set(input.lastUsed.keys());
+  const days: NoRepeatDay[] = [];
+
+  const uniqueByCanonical = (cats: readonly Category[]): Category[] => {
+    const seen = new Set<string>();
+    const out: Category[] = [];
+    for (const c of cats) {
+      const key = input.canonical(c.id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(c);
+    }
+    return out;
+  };
+
+  function planDay(day: string): NoRepeatDay {
+    const offset = daysBetween(LAUNCH_DATE, day);
+    const rng = mulberry32(Math.imul(offset + 13, 0x27d4eb2f));
+    const usedToday = new Set<string>();
+    const replays: string[] = [];
+    const fresh = (pool: readonly Category[]) =>
+      shuffleWithRng(uniqueByCanonical(categoriesAvailableOn(pool, day)), rng)
+        .filter((c) => !everUsed.has(input.canonical(c.id)))
+        .sort((a, b) => (a.addedOn ?? '').localeCompare(b.addedOn ?? ''));
+    const freshVi = fresh(input.vi);
+    const freshSeries = fresh(input.series);
+
+    const take = (list: Category[], n: number): Category[] => {
+      const out: Category[] = [];
+      while (out.length < n && list.length) {
+        const c = list.shift()!;
+        const key = input.canonical(c.id);
+        if (usedToday.has(key)) continue;
+        usedToday.add(key);
+        out.push(c);
+      }
+      return out;
+    };
+    /** Least-recently-used fill for a shortfall; avoids the last two days when possible. */
+    const replay = (pool: readonly Category[], n: number): Category[] => {
+      if (n <= 0) return [];
+      const recentCut = addDaysIso(day, -2);
+      const candidates = shuffleWithRng(uniqueByCanonical(categoriesAvailableOn(pool, day)), rng)
+        .filter((c) => !usedToday.has(input.canonical(c.id)))
+        .sort((a, b) => {
+          const la = lastUsed.get(input.canonical(a.id)) ?? '';
+          const lb = lastUsed.get(input.canonical(b.id)) ?? '';
+          const ra = la >= recentCut ? 1 : 0;
+          const rb = lb >= recentCut ? 1 : 0;
+          return ra - rb || la.localeCompare(lb);
+        });
+      const out = take(candidates, n);
+      replays.push(...out.map((c) => c.id));
+      return out;
+    };
+
+    // All GTA takes its single GTA VI slot and four series slots first, then the GTA VI track.
+    const allViFresh = take(freshVi, 1);
+    const allVi = allViFresh.length ? allViFresh : replay(input.vi, 1);
+    const seriesFresh = take(freshSeries, 4);
+    const allSeries = shuffleWithRng([...seriesFresh, ...replay(input.series, 4 - seriesFresh.length)], rng);
+    const viFresh = take(freshVi, 5);
+    const vi = shuffleWithRng([...viFresh, ...replay(input.vi, 5 - viFresh.length)], rng);
+
+    const all = [...allSeries];
+    all.splice(1 + (offset % 3), 0, ...allVi);
+    for (const c of [...all, ...vi]) {
+      const key = input.canonical(c.id);
+      lastUsed.set(key, day);
+      everUsed.add(key);
+    }
+    return { date: day, all, vi, replays };
+  }
+
+  return {
+    plan(date: string): NoRepeatDay[] {
+      if (date < input.from) return [];
+      while (!days.length || days[days.length - 1].date < date) {
+        const next = days.length ? addDaysIso(days[days.length - 1].date, 1) : input.from;
+        days.push(planDay(next));
+      }
+      return days.slice(0, daysBetween(input.from, date) + 1);
+    },
+  };
+}
+
+let v3Planner: ReturnType<typeof createNoRepeatPlanner> | null = null;
+function v3(): ReturnType<typeof createNoRepeatPlanner> {
+  if (v3Planner) return v3Planner;
+  const lastUsed = new Map<string, string>();
+  for (let d = LAUNCH_DATE; d < SCHEDULE_V3_FROM; d = addDaysIso(d, 1)) {
+    for (const c of [...preV3Daily(d, 'all'), ...preV3Daily(d, 'gta6')]) {
+      lastUsed.set(DAILY_IDENTITY.canonical(c.id), d);
+    }
+  }
+  v3Planner = createNoRepeatPlanner({
+    vi: VI_CATEGORIES,
+    series: SERIES_CATEGORIES,
+    canonical: (id) => DAILY_IDENTITY.canonical(id),
+    lastUsed,
+    from: SCHEDULE_V3_FROM,
+  });
+  return v3Planner;
+}
+
+function v3Day(date: string): NoRepeatDay {
+  return v3().plan(date).at(-1)!;
+}
+
+/** The launch/v2 schedule exactly as it was before v3 (dates before SCHEDULE_V3_FROM only). */
+function preV3Daily(date: string, track: DailyTrack): Category[] {
+  const dayOffset = Math.max(0, daysBetween(LAUNCH_DATE, date));
+  if (track === 'gta6') return date >= SCHEDULE_V2_FROM ? v2Plan(date).vi : getViDailyCategories(dayOffset);
+  return date >= SCHEDULE_V2_FROM ? v2Plan(date).all : legacyDailyCategories(dayOffset);
+}
+
+/** Canonical key of a bundled category for repeat purposes (see src/game/catalogIdentity.ts). */
+export function dailyCanonical(id: string): string {
+  return DAILY_IDENTITY.canonical(id);
+}
+
+/**
+ * HARD daily reservation: categories Infinite must NOT deal on `utcToday` (canonical keys), so a
+ * category is never met in Infinite before its first daily run, nor while any time zone (local dates
+ * span utcToday-1 .. utcToday+1) can still be playing that first run. Covers every daily-bank
+ * category whose first daily date is missing (not scheduled yet, incl. future `addedOn` imports) or
+ * later than utcToday-2. A category is released to Infinite once its first run is utcToday-2 or
+ * earlier. Disclosed replays of already-released categories are NOT reserved; the Infinite dealer
+ * only deals those last (soft `avoid`), so an exhausted daily bank cannot starve Infinite.
+ */
+export function dailyReservedCanonicals(utcToday: string): Set<string> {
+  const firstUse = new Map<string, string>();
+  const note = (cats: readonly Category[], date: string) => {
+    for (const c of cats) {
+      const key = DAILY_IDENTITY.canonical(c.id);
+      if (!firstUse.has(key)) firstUse.set(key, date);
+    }
+  };
+  const horizon = addDaysIso(utcToday, 1);
+  for (let d = LAUNCH_DATE; d < SCHEDULE_V3_FROM && d <= horizon; d = addDaysIso(d, 1)) {
+    note(preV3Daily(d, 'all'), d);
+    note(preV3Daily(d, 'gta6'), d);
+  }
+  for (const day of v3().plan(horizon)) note([...day.all, ...day.vi], day.date);
+
+  const releaseBy = addDaysIso(utcToday, -2);
+  const reserved = new Set<string>();
+  for (const c of ALL_CATEGORIES) {
+    const key = DAILY_IDENTITY.canonical(c.id);
+    const first = firstUse.get(key);
+    if (!first || first > releaseBy) reserved.add(key);
+  }
+  return reserved;
+}
+
+const reservedIdsCache = new Map<string, Set<string>>();
+/** `dailyReservedCanonicals` expanded to every bundled row id in those classes (memoized per day). */
+export function dailyReservedIds(utcToday: string): Set<string> {
+  const hit = reservedIdsCache.get(utcToday);
+  if (hit) return hit;
+  const keys = dailyReservedCanonicals(utcToday);
+  const ids = new Set(BUNDLED_IDENTITY_ORDER.filter((c) => keys.has(DAILY_IDENTITY.canonical(c.id))).map((c) => c.id));
+  if (reservedIdsCache.size > 8) reservedIdsCache.clear();
+  reservedIdsCache.set(utcToday, ids);
+  return ids;
+}
+
 export function buildDailyEdition(dateStr: string): Edition {
   const effectiveDate = dateStr < LAUNCH_DATE ? LAUNCH_DATE : dateStr;
   const dayOffset = Math.max(0, daysBetween(LAUNCH_DATE, effectiveDate));
+  if (effectiveDate >= SCHEDULE_V3_FROM) {
+    const day = v3Day(effectiveDate);
+    const number = dayOffset + 1;
+    const replays = day.all.filter((c) => day.replays.includes(c.id)).map((c) => c.id);
+    return {
+      id: `daily-${effectiveDate}`,
+      title: `Dispatch #${String(number).padStart(3, '0')}`,
+      number,
+      activeFrom: effectiveDate,
+      frozenAt: LAUNCH_DATE,
+      categories: day.all,
+      ...(replays.length ? { replays } : {}),
+    };
+  }
   const categories =
     effectiveDate >= SCHEDULE_V2_FROM ? v2Plan(effectiveDate).all : legacyDailyCategories(dayOffset);
 
@@ -315,11 +550,16 @@ function getViDailyCategories(dayOffset: number): Category[] {
 export function buildViDailyEdition(dateStr: string): Edition {
   const effectiveDate = dateStr < LAUNCH_DATE ? LAUNCH_DATE : dateStr;
   const dayOffset = Math.max(0, daysBetween(LAUNCH_DATE, effectiveDate));
-  const categories =
-    effectiveDate >= SCHEDULE_V2_FROM ? v2Plan(effectiveDate).vi : getViDailyCategories(dayOffset);
+  const v3Today = effectiveDate >= SCHEDULE_V3_FROM ? v3Day(effectiveDate) : null;
+  const categories = v3Today
+    ? v3Today.vi
+    : effectiveDate >= SCHEDULE_V2_FROM
+      ? v2Plan(effectiveDate).vi
+      : getViDailyCategories(dayOffset);
   const number = dayOffset + 1;
   const title =
     number === 1 ? 'Leonida #001' : `Leonida #${String(number).padStart(3, '0')}`;
+  const replays = v3Today ? v3Today.vi.filter((c) => v3Today.replays.includes(c.id)).map((c) => c.id) : [];
 
   return {
     id: `vi-daily-${effectiveDate}`,
@@ -328,6 +568,7 @@ export function buildViDailyEdition(dateStr: string): Edition {
     activeFrom: effectiveDate,
     frozenAt: LAUNCH_DATE,
     categories,
+    ...(replays.length ? { replays } : {}),
   };
 }
 

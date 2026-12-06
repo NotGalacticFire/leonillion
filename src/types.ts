@@ -33,7 +33,8 @@ export interface Category {
    * First local date (YYYY-MM-DD) this category may appear in daily dispatches.
    * Required for every category added after launch, and must be a FUTURE date when
    * you add it, so already-published days (and share links / synced stats for them)
-   * never change. Infinite Mode can use it immediately.
+   * never change. Infinite Mode holds it back until its first daily run has passed
+   * (dailyReservedCanonicals), so nobody meets it in Infinite and then again in the daily.
    */
   addedOn?: string;
 }
@@ -46,6 +47,11 @@ export interface Edition {
   activeFrom: string | null;
   frozenAt: string;
   categories: Category[];
+  /**
+   * Daily editions only: ids of categories that already ran on an earlier day, used because the
+   * verified pool had no unused category left for that slot. Shown to players; never silent.
+   */
+  replays?: string[];
 }
 
 export type RoundOutcome = 'correct' | 'skip' | 'timeout';
@@ -98,8 +104,13 @@ export interface InfiniteSet {
   /** 1-based count of sets this player has been dealt. */
   number: number;
   categories: Category[];
-  /** True when the player has seen every category in this pool and it reshuffled. */
+  /**
+   * True when fewer than five unseen categories were left for this player in this pool, so the set
+   * includes repeats (disclosed on screen). History is never erased.
+   */
   reshuffled: boolean;
+  /** How many of the five categories are new to this player (absent on older cached sets). */
+  freshCount?: number;
 }
 
 export interface IncomingChallenge {
